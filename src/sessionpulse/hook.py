@@ -8,8 +8,29 @@ import os
 import socket
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 from . import config
+
+
+def _find_claude_pid():
+    """Walk up the process tree to find the ancestor 'claude' (node) process."""
+    try:
+        pid = os.getppid()
+        for _ in range(10):  # at most 10 levels up
+            stat = Path(f"/proc/{pid}/stat").read_text()
+            comm = stat.split(")")[0].split("(")[-1]
+            if comm in ("claude", "node"):
+                return pid
+            # read ppid (field 4, 0-indexed after splitting on ") ")
+            fields = stat.split(") ", 1)[1].split()
+            ppid = int(fields[1])  # ppid is field index 1 after comm
+            if ppid <= 1:
+                break
+            pid = ppid
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
 
 
 def run(stdin=sys.stdin):
@@ -25,6 +46,7 @@ def run(stdin=sys.stdin):
             # SessionEnd sends "reason" (clear, logout, prompt_input_exit, other);
             # SessionStart sends "source" (startup, resume, clear, compact).
             "reason": hook.get("reason") or hook.get("source"),
+            "pid": _find_claude_pid(),
         }
         cfg.data.mkdir(parents=True, exist_ok=True)
         with open(cfg.events_file, "a") as f:

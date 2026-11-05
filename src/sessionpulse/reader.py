@@ -178,29 +178,55 @@ def pid_alive(pid):
         return False
 
 
-def read_live(claude: Path, health):
+def read_live(claude: Path, health, events=None):
     live = {}
     d = claude / "sessions"
-    if not d.is_dir():
-        health["warnings"].append(f"{d} not found: live sessions can't be shown "
-                                  "(older Claude Code, or a changed layout).")
-        return live
-    for p in d.glob("*.json"):
-        try:
-            j = json.loads(p.read_text())
-        except (OSError, ValueError):
-            continue
-        if not isinstance(j, dict) or any(k not in j for k in LIVE_KEYS):
-            health["live_unrecognised"] += 1
-            continue
-        if not pid_alive(j.get("pid")):
-            continue
-        live[j["sessionId"]] = {
-            "pid": j.get("pid"), "status": j.get("status"), "name": j.get("name"),
-            "kind": j.get("kind"), "entrypoint": j.get("entrypoint"),
-            "startedAt": j.get("startedAt"),
-            "updatedAt": j.get("statusUpdatedAt") or j.get("updatedAt"),
-        }
+    if d.is_dir():
+        for p in d.glob("*.json"):
+            try:
+                j = json.loads(p.read_text())
+            except (OSError, ValueError):
+                continue
+            if not isinstance(j, dict) or any(k not in j for k in LIVE_KEYS):
+                health["live_unrecognised"] += 1
+                continue
+            if not pid_alive(j.get("pid")):
+                continue
+            live[j["sessionId"]] = {
+                "pid": j.get("pid"), "status": j.get("status"), "name": j.get("name"),
+                "kind": j.get("kind"), "entrypoint": j.get("entrypoint"),
+                "startedAt": j.get("startedAt"),
+                "updatedAt": j.get("statusUpdatedAt") or j.get("updatedAt"),
+            }
+    # Fallback: if sessions/ yielded nothing, infer live sessions from events.
+    # A session is live if its most recent event is a SessionStart (not an End)
+    # and the captured pid is still running.
+    if not live and events:
+        latest = {}  # sid -> most recent event
+        for e in events:
+            sid = e.get("session")
+            ev = e.get("event")
+            if sid and ev in ("SessionStart", "SessionEnd"):
+                latest[sid] = e
+        for sid, e in latest.items():
+            if e.get("event") != "SessionStart":
+                continue
+            pid = e.get("pid")
+            if pid and pid_alive(pid):
+                # Convert ISO timestamp to epoch (float) to match sessions/*.json format
+                ts = e.get("ts")
+                epoch = None
+                if ts:
+                    try:
+                        epoch = datetime.fromisoformat(ts).timestamp()
+                    except (ValueError, OSError):
+                        pass
+                live[sid] = {
+                    "pid": pid, "status": "running", "name": None,
+                    "kind": None, "entrypoint": None,
+                    "startedAt": epoch,
+                    "updatedAt": epoch,
+                }
     return live
 
 
@@ -306,8 +332,8 @@ def snapshot(cfg: Config):
                                   f"was tested with ({'.'.join(map(str, TESTED_CLI))}). "
                                   "Check the numbers look right.")
 
-    live = read_live(claude, health)
     events = read_events(cfg.events_file)
+    live = read_live(claude, health, events)
     exits = {e.get("session"): e for e in events if e.get("event") == "SessionEnd"}
     for sid, s in sessions.items():
         if sid in live:
