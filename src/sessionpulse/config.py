@@ -48,6 +48,7 @@ class Config:
     followups_parallel: int = 3       # sessions read at the same time
     followups_review: bool = True     # new follow-ups wait in Detected until you accept them
     claude_command: str = ""          # path to `claude`, if it isn't on PATH
+    call_me: str = ""                 # the name the dashboard's briefing greets you by
 
     @property
     def claude(self) -> Path:

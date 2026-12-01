@@ -88,6 +88,7 @@ def make_handler(cfg: config.Config, tok: str):
                 ids = {s["id"] for s in data["sessions"]}
                 data["briefs"] = {k: v for k, v in followups.load_briefs(cfg).items() if k in ids}
                 data["version"] = __version__
+                data["call_me"] = cfg.call_me
                 return self.send(200, json.dumps(data).encode(), "application/json")
             if url.path == "/api/excerpt":
                 return self.excerpt(parse_qs(url.query))

@@ -55,6 +55,7 @@ It reads the files Claude Code already writes under `~/.claude`. **Nothing leave
 
 ## Features
 
+- **Brief me:** a short spoken briefing of what's running, what needs you, what got done today and whether the setup is healthy, read by an on-device voice (nothing is sent anywhere). **Ctrl+K** opens a command bar to jump to any session or task or run an action; `J`/`K`/`D`/`O` work through Needs you.
 - **Needs you:** the Overview opens with what is waiting on you: open decisions, things you've waited on for more than 3 days, blockers named in each project's latest session summary, and new follow-ups to review.
 - **Pick up where you left off:** a summary of each session (goal, done, open, blocked on, next step), on its own page with the resume command and the tasks it left.
 - **Live sessions:** working or idle, running time, last change, tokens, model. The panel icon shows the count and turns orange while Claude is working.
@@ -66,7 +67,7 @@ It reads the files Claude Code already writes under `~/.claude`. **Nothing leave
 - **Starts and exits:** when each session started and ended, and why (`/clear`, Ctrl+D, logout…).
 - **Sessions:** every session, searchable; each opens its own page with a copyable `claude --resume` command.
 - **Get better at Claude Code:** suggestions picked from how you actually work (no `CLAUDE.md` in busy projects, very long sessions, features you haven't tried), with free official docs and Anthropic Academy courses.
-- **Small and private:** standard library only, listens on `127.0.0.1`, needs a token, dark and light themes, works on a phone screen (bottom tab bar).
+- **Small and private:** standard library only, listens on `127.0.0.1`, needs a token, dark, light and a holographic **Jarvis** theme, works on a phone screen (bottom tab bar).
 
 ## Install
 
@@ -185,6 +186,7 @@ followups_days = 30
 followups_parallel = 3
 followups_review = true # new follow-ups wait in Detected until you accept them
 claude_command = ""      # path to `claude` if it isn't on PATH
+call_me = ""             # the name the briefing greets you by
 ```
 
 ### Follow-ups

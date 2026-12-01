@@ -86,6 +86,9 @@ Light theme (secondary, same roles): bg #F6F7FB, surface #FFFFFF, surface-warm #
 
 ## 9. Anti-patterns
 
+(The optional **Jarvis** theme is the one exception: a HUD look with cyan glow, corner brackets, rotating rings and a scan line. The default themes follow the rules below.)
+
+
 - No headline cost figure, no vanity totals (all-time sessions, total events) in the top row.
 - No gradient washes, glowing borders, glassmorphism, left-border accent cards or decorative charts.
 - No features shown as working that are not built; planned items carry a "Planned" tag.

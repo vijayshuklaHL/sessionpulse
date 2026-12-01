@@ -22,6 +22,20 @@
   --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+/* Jarvis: an optional HUD theme (Theme button cycles dark, light, jarvis). Glow is allowed here only. */
+:root[data-theme="jarvis"] {
+  color-scheme: dark;
+  --bg: #02060C; --surface-1: rgb(6 18 30 / .88); --surface-2: #0A1B2A; --border: rgb(64 217 255 / .26);
+  --text-primary: #DDF7FF; --text-secondary: #A2CEDD; --text-muted: #6895A8;
+  --grid: rgb(64 217 255 / .10); --accent: #40D9FF; --accent-on: #021019; --live: #40D9FF;
+  --series-1: #40D9FF; --series-2: #8B7CFF; --series-3: #4DF0B4; --series-4: #FFB547;
+  --series-5: #FF7A9A; --series-6: #6E8BFF; --series-7: #9FE8FF; --series-8: #FF5C7A;
+  --other: #3C6478;
+  --good: #4DF0B4; --good-bg: rgb(77 240 180 / .12); --busy: #40D9FF; --busy-bg: rgb(64 217 255 / .12);
+  --warn: #FFB547; --warn-bg: rgb(255 181 71 / .13);
+  --muted-bg: rgb(64 217 255 / .08); --crit: #FF5C7A; --crit-bg: rgb(255 92 122 / .14);
+  --glow: 0 0 22px rgb(64 217 255 / .10), inset 0 0 0 1px rgb(64 217 255 / .05);
+}
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #F6F7FB; --surface-1: #FFFFFF; --surface-2: #F0F2F8; --border: #D9DEEA;
@@ -483,6 +497,81 @@ a:hover { text-decoration: underline; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .stat { padding: 12px 12px 10px; } .stat .v { font-size: 24px; } .stat svg { display: none; }
 }
+
+/* ---------- briefing, command bar, keyboard focus ---------- */
+kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--text-muted); margin-left: 4px; }
+.brief-btn { display: inline-flex; align-items: center; gap: 7px; }
+.orb { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block;
+  background: radial-gradient(circle at 35% 35%, #fff 0 12%, var(--live) 35%, color-mix(in srgb, var(--live) 30%, transparent) 70%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--live) 25%, transparent); }
+.brief { position: fixed; right: 20px; bottom: 20px; z-index: 45; width: min(460px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto;
+  background: var(--surface-1); border: 1px solid color-mix(in srgb, var(--live) 40%, var(--border)); border-radius: 16px; padding: 14px 16px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / .45); animation: rise .3s cubic-bezier(.2, 0, 0, 1) both; }
+.brief-head { display: flex; align-items: center; gap: 8px; }
+.brief-head .orb { width: 14px; height: 14px; }
+.brief-state { font: 11px var(--mono); color: var(--live); }
+.brief:has(.brief-state:not(:empty)) .brief-head .orb { animation: orb 1.1s ease-in-out infinite; }
+@keyframes orb { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--live) 12%, transparent); } }
+.brief-lines { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; color: var(--text-secondary); }
+.brief-lines li { padding: 4px 8px; border-radius: 6px; border-left: 2px solid transparent; }
+.brief-lines li.now { color: var(--text-primary); background: color-mix(in srgb, var(--live) 9%, transparent); border-left-color: var(--live); }
+.cmdk { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .45); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.cmdk-box { width: min(640px, calc(100vw - 32px)); background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 30px 80px rgb(0 0 0 / .5); overflow: hidden; }
+#cmdk-q { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--border);
+  background: transparent; color: var(--text-primary); outline: none; }
+.cmdk-list { list-style: none; margin: 0; padding: 6px; max-height: 52vh; overflow-y: auto; }
+.cmdk-list li[role=option] { display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.cmdk-list li[aria-selected=true] { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }
+.cmdk-list .l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk-list .s { flex: none; max-width: 40%; color: var(--text-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk-g { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); padding: 10px 10px 4px; }
+.cmdk-foot { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-muted); }
+.need.kfocus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.check { display: flex; gap: 8px; align-items: center; }
+@media (max-width: 760px) { #cmd-btn { display: none; } .brief { right: 12px; bottom: 76px; } }
+
+/* ---------- Jarvis theme ---------- */
+[data-theme="jarvis"] body { background:
+  radial-gradient(1200px 700px at 70% -10%, rgb(64 217 255 / .10), transparent 60%),
+  linear-gradient(rgb(64 217 255 / .045) 1px, transparent 1px) 0 0 / 32px 32px,
+  linear-gradient(90deg, rgb(64 217 255 / .045) 1px, transparent 1px) 0 0 / 32px 32px, var(--bg); }
+[data-theme="jarvis"] .side { background: rgb(3 12 22 / .92); border-right-color: var(--border); }
+[data-theme="jarvis"] .page-head h1, [data-theme="jarvis"] h2, [data-theme="jarvis"] .panel > .ph h2 {
+  font-family: var(--mono); text-transform: uppercase; letter-spacing: .12em; font-weight: 500; }
+[data-theme="jarvis"] .page-head h1 { font-size: 22px; text-shadow: 0 0 18px rgb(64 217 255 / .45); }
+[data-theme="jarvis"] .panel > .ph h2, [data-theme="jarvis"] .card h2 { font-size: 13px; color: var(--live); }
+[data-theme="jarvis"] .panel, [data-theme="jarvis"] .stat, [data-theme="jarvis"] .card {
+  --k: rgb(64 217 255 / .75);
+  background:
+    linear-gradient(var(--k), var(--k)) top left / 16px 1.5px, linear-gradient(var(--k), var(--k)) top left / 1.5px 16px,
+    linear-gradient(var(--k), var(--k)) top right / 16px 1.5px, linear-gradient(var(--k), var(--k)) top right / 1.5px 16px,
+    linear-gradient(var(--k), var(--k)) bottom left / 16px 1.5px, linear-gradient(var(--k), var(--k)) bottom left / 1.5px 16px,
+    linear-gradient(var(--k), var(--k)) bottom right / 16px 1.5px, linear-gradient(var(--k), var(--k)) bottom right / 1.5px 16px,
+    var(--surface-1);
+  background-repeat: no-repeat; border-radius: 6px; box-shadow: var(--glow); backdrop-filter: blur(2px); }
+[data-theme="jarvis"] .stat { position: relative; overflow: hidden; }
+[data-theme="jarvis"] .stat::after { content: ""; position: absolute; right: -30px; top: -30px; width: 96px; height: 96px; border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 0 0 10px rgb(64 217 255 / .025), inset 0 0 0 14px rgb(64 217 255 / .03);
+  animation: spin 22s linear infinite; pointer-events: none; }
+[data-theme="jarvis"] .stat .v { font-family: var(--mono); font-weight: 500; text-shadow: 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); }
+[data-theme="jarvis"] .stat .l, [data-theme="jarvis"] .health .l, [data-theme="jarvis"] .next-up { font-family: var(--mono); letter-spacing: .14em; }
+@keyframes spin { to { transform: rotate(360deg); } }
+[data-theme="jarvis"] .main::before { content: ""; position: fixed; left: 232px; right: 0; top: 0; height: 120px; pointer-events: none; z-index: 1;
+  background: linear-gradient(rgb(64 217 255 / 0), rgb(64 217 255 / .06) 85%, rgb(64 217 255 / .22) 100%); animation: sweep 9s linear infinite; }
+@keyframes sweep { from { transform: translateY(-140px); } to { transform: translateY(110vh); } }
+[data-theme="jarvis"] .need, [data-theme="jarvis"] .agent, [data-theme="jarvis"] .titem, [data-theme="jarvis"] .hline { border-radius: 4px; }
+[data-theme="jarvis"] .need.hero { border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 0 26px color-mix(in srgb, var(--c) 18%, transparent); }
+[data-theme="jarvis"] .agent.working { box-shadow: 0 0 0 1px rgb(64 217 255 / .45), 0 0 26px rgb(64 217 255 / .22), inset 0 0 18px rgb(64 217 255 / .08); }
+[data-theme="jarvis"] .b1 { box-shadow: 0 0 16px rgb(64 217 255 / .35); border-radius: 4px; }
+[data-theme="jarvis"] .b2, [data-theme="jarvis"] .theme, [data-theme="jarvis"] .seg { border-radius: 4px; }
+[data-theme="jarvis"] .live-pill, [data-theme="jarvis"] .clock { font-family: var(--mono); text-transform: uppercase; letter-spacing: .1em; }
+[data-theme="jarvis"] .mark { box-shadow: 0 0 18px rgb(64 217 255 / .35); }
+[data-theme="jarvis"] .brief, [data-theme="jarvis"] .cmdk-box, [data-theme="jarvis"] .why-box { background: #06121E; }
+[data-theme="jarvis"] .brief { border-color: rgb(64 217 255 / .6); box-shadow: 0 0 40px rgb(64 217 255 / .18), 0 24px 60px rgb(0 0 0 / .6); border-radius: 6px; }
+[data-theme="jarvis"] .brief-lines { font-family: var(--mono); font-size: 12.5px; }
+@media (max-width: 760px) { [data-theme="jarvis"] .main::before { left: 0; } }
+@media (prefers-reduced-motion: reduce) { [data-theme="jarvis"] .stat::after, [data-theme="jarvis"] .main::before { animation: none; } [data-theme="jarvis"] .main::before { display: none; } }
 </style>
 </head>
 <body>
@@ -515,7 +604,9 @@ a:hover { text-decoration: underline; }
     <div class="seg" id="range" role="group" aria-label="Date range">
       <button data-d="1">Today</button><button data-d="7">7d</button><button data-d="30" aria-pressed="true">30d</button><button data-d="90">90d</button><button data-d="0">All</button>
     </div>
-    <button class="theme" id="theme" title="Switch between dark and light">Theme</button>
+    <button class="theme" id="cmd-btn" title="Jump anywhere or run an action (Ctrl+K or /)">Search or act <kbd>Ctrl K</kbd></button>
+    <button class="theme brief-btn" id="brief-btn" title="Hear a briefing of what's running and what needs you (B)"><span class="orb" aria-hidden="true"></span>Brief me</button>
+    <button class="theme" id="theme" title="Switch theme: dark, light, Jarvis">Theme</button>
   </div>
   <div class="err" id="err"></div>
   <div class="warn" id="warn"></div>
@@ -636,11 +727,24 @@ a:hover { text-decoration: underline; }
 
 <section class="view" id="v-settings" hidden>
   <section class="panel"><div class="ph"><h2>Follow-ups from sessions</h2></div><div id="set-fu"></div></section>
+  <section class="panel"><div class="ph"><h2>Briefing</h2></div>
+    <label class="check"><input type="checkbox" id="set-autobrief"> Show a briefing the first time I open the dashboard each day</label>
+    <p class="sub" style="margin:8px 0 0">It is written from your own data, with no model call. <b>Brief me</b> reads it aloud with an on-device voice, so nothing is sent anywhere; without one it is shown as text. The name it uses comes from <code>call_me</code> in <code>~/.config/sessionpulse/config.toml</code>.</p></section>
   <section class="panel"><div class="ph"><h2>About</h2></div><dl class="kv" id="set-about"></dl></section>
 </section>
 </main>
 </div>
 
+<aside class="brief" id="brief" hidden aria-live="polite" aria-label="Briefing">
+  <div class="brief-head"><span class="orb" aria-hidden="true"></span><b>Jarvis</b><span class="brief-state" id="brief-state"></span><span class="spacer"></span>
+    <button class="theme" id="brief-play">Play</button><button class="why-close" id="brief-close" aria-label="Close the briefing">×</button></div>
+  <ol class="brief-lines" id="brief-lines"></ol><p class="sub" id="brief-note" hidden></p>
+</aside>
+<aside class="cmdk" id="cmdk" hidden role="dialog" aria-modal="true" aria-label="Command bar">
+  <div class="cmdk-box"><input id="cmdk-q" placeholder="Jump to a session or task, or type a command…" autocomplete="off" aria-label="Search or act" role="combobox" aria-controls="cmdk-list" aria-expanded="true">
+    <ul class="cmdk-list" id="cmdk-list" role="listbox"></ul>
+    <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span><span class="spacer"></span><span>Overview keys: <kbd>J</kbd><kbd>K</kbd> move · <kbd>D</kbd> done · <kbd>O</kbd> open · <kbd>B</kbd> brief</span></div></div>
+</aside>
 <aside class="why" id="why" hidden role="dialog" aria-modal="true" aria-labelledby="why-title">
   <div class="why-box"><div class="why-head"><h2 id="why-title"></h2>
     <button class="why-close" id="why-close" aria-label="Close">×</button></div><div id="why-body"></div></div>
@@ -789,8 +893,9 @@ function renderOverview(needs) {
   $("#needs-filter").innerHTML = needs.length ? `<button data-nf="" aria-pressed="${!NEEDF}">All</button>` + NEED_TYPES.filter(([t]) => counts[t])
     .map(([t, l]) => `<button data-nf="${t}" aria-pressed="${NEEDF === t}">${l}<b>${counts[t]}</b></button>`).join("") : "";
   const shown = needs.filter(x => !NEEDF || x.tag === NEEDF);
+  if (NEEDI >= Math.min(shown.length, NEEDS_SHOWN)) NEEDI = -1;
   const hero = shown.findIndex(n => !n.review);  // the first real item gets the large card; the review reminder stays a row
-  $("#needs").innerHTML = shown.slice(0, NEEDS_SHOWN).map((n, k) => needRow(n, k === hero)).join("")
+  $("#needs").innerHTML = shown.slice(0, NEEDS_SHOWN).map((n, k) => needRow(n, k === hero).replace('<li class="need ', `<li class="need ${k === NEEDI ? "kfocus " : ""}`)).join("")
     + (shown.length > NEEDS_SHOWN ? `<li><a class="more" href="#/tasks/board">${shown.length - NEEDS_SHOWN} more on the board →</a></li>` : "")
     || `<li class="empty2">Nothing is waiting on you. Decisions, waits older than ${WAIT_DAYS} days and blockers from session summaries show up here.</li>`;
   renderLive(); renderHandoffs(); renderActivity();
@@ -1434,6 +1539,145 @@ WHY.addEventListener("click", async ev => {
 });
 addEventListener("keydown", ev => { if (ev.key === "Escape" && !WHY.hidden) closeWhy(); });
 
+
+// ---------- briefing: what's running, what needs you, what got done, setup ----------
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const join = xs => xs.length < 2 ? (xs[0] || "") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+const shortP = p => String(p || "a project").split("/").pop();
+const spokenH = h => { const m = Math.round(h * 60); return m < 60 ? plural(m, "minute") : `${plural(Math.floor(m / 60), "hour")}${m % 60 ? " " + plural(m % 60, "minute") : ""}`; };
+function sayNeed(x) {
+  if (x.s) return `${shortP(x.s.project)} is blocked: ${briefOf(x.s).brief.blocked.replace(/\.$/, "")}.`;
+  const t = x.i.text.replace(/\.$/, "");
+  if (x.tag === "decide") return `In ${shortP(x.i.project)}, a decision is waiting: ${t}.`;
+  return `You have been waiting ${plural(Math.floor((Date.now() - x.at) / DAY), "day")} on: ${t}.`;
+}
+function briefing() {
+  const name = DATA.call_me ? `, ${DATA.call_me}` : "", h = new Date().getHours();
+  const out = [`${h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}${name}.`];
+  const live = DATA.sessions.filter(isLive), working = live.filter(s => s.state === "busy");
+  out.push(!live.length ? "No sessions are running."
+    : `${plural(live.length, "session is", "sessions are")} running` + (working.length
+      ? `; ${join(working.slice(0, 3).map(s => shortP(s.project)))} ${working.length > 1 ? "are" : "is"} working.` : ", all of them idle."));
+  const needs = needsItems(), n = needsCount(needs);
+  if (!n) out.push("Nothing needs you right now.");
+  else {
+    out.push(`${plural(n, "thing needs", "things need")} you.`);
+    for (const x of needs.filter(x => !x.review).slice(0, 3)) out.push(sayNeed(x));
+    const r = needs.find(x => x.review);
+    if (r) out.push(`${plural(r.review.length, "new follow-up waits", "new follow-ups wait")} for your review.`);
+  }
+  const today = dkey(new Date()), items = DATA.todos || [];
+  const closed = items.filter(i => i.done_at && dkey(new Date(i.done_at)) === today).length;
+  const hrs = DATA.sessions.reduce((a, s) => a + (s.hours_by_day?.[today] || 0), 0);
+  if (closed || hrs) out.push(`Today you${hrs ? ` have been active for ${spokenH(hrs)}` : ""}${closed && hrs ? " and" : ""}${closed ? ` closed ${plural(closed, "task")}` : ""}.`);
+  const F = DATA.followups || {}, issues = [];
+  if (!F.enabled) issues.push("follow-ups are off");
+  if (F.last_error) issues.push("the last follow-up read failed");
+  if (F.failing) issues.push(`${plural(F.failing, "session")} could not be read`);
+  if (DATA.health?.warnings?.length) issues.push("the session reader has warnings");
+  out.push(issues.length ? `Setup check: ${join(issues)}.` : "Setup check: all systems normal.");
+  return out;
+}
+const BRIEF = $("#brief");
+let BRIEF_LINES = [];
+const pickVoice = () => { const vs = speechSynthesis.getVoices().filter(v => v.localService && /^en/i.test(v.lang));
+  return vs.find(v => /en-GB/i.test(v.lang)) || vs[0] || null; };
+function showBrief(lines) {
+  BRIEF_LINES = lines;
+  $("#brief-lines").innerHTML = lines.map((t, k) => `<li data-k="${k}">${esc(t)}</li>`).join("");
+  $("#brief-state").textContent = ""; $("#brief-note").hidden = true; BRIEF.hidden = false;
+}
+function speak() {
+  if (!("speechSynthesis" in window)) return note("This browser can't speak, so the briefing is shown as text.");
+  speechSynthesis.cancel();
+  const v = pickVoice();
+  if (!v) return note("No on-device voice is installed, so the briefing is shown as text (online voices would send it to a server).");
+  const lines = [...$("#brief-lines").children];
+  BRIEF_LINES.forEach((t, k) => { const u = new SpeechSynthesisUtterance(t);
+    u.voice = v; u.lang = v.lang; u.rate = 1.03; u.pitch = 0.92;
+    u.onstart = () => { lines.forEach(li => li.classList.toggle("now", +li.dataset.k === k)); $("#brief-state").textContent = "speaking"; };
+    u.onend = () => { if (k === BRIEF_LINES.length - 1) { lines.forEach(li => li.classList.remove("now")); $("#brief-state").textContent = ""; } };
+    speechSynthesis.speak(u); });
+}
+const note = t => { $("#brief-note").textContent = t; $("#brief-note").hidden = false; };
+function brief(talk = true) { if (!DATA) return; showBrief(briefing()); if (talk) speak(); }
+const closeBrief = () => { BRIEF.hidden = true; if ("speechSynthesis" in window) speechSynthesis.cancel(); };
+$("#brief-btn").addEventListener("click", () => brief());
+$("#brief-play").addEventListener("click", speak);
+$("#brief-close").addEventListener("click", closeBrief);
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};  // load the voice list early
+let autoBriefTried = false;
+function maybeAutoBrief() {  // once a day, shown as text; browsers only allow speech after a click
+  if (autoBriefTried || !DATA) return; autoBriefTried = true;
+  try { if (localStorage.getItem("autobrief") !== "1" || localStorage.getItem("briefed") === dkey(new Date())) return;
+    localStorage.setItem("briefed", dkey(new Date())); } catch { return; }
+  brief(false);
+}
+
+// ---------- command bar (Ctrl+K or /) ----------
+const CMDK = $("#cmdk");
+let CMD_ITEMS = [], CMD_SEL = 0;
+function commands(q) {
+  const qs = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+  const add = (group, label, sub, run) => out.push({group, label, sub: sub || "", run});
+  const go = h => () => { location.hash = h; };
+  add("Do", "Brief me", "hear what's running and what needs you", () => brief());
+  const detected = (DATA.todos || []).filter(i => isOpen(i) && i.status === "detected");
+  if (detected.length) add("Do", `Accept all new follow-ups (${detected.length})`, "keep them on your list", () => todoOp({op: "accept", ids: detected.map(i => i.id)}));
+  for (const [h, l] of [["#/", "Overview"], ["#/sessions", "Sessions"], ["#/tasks/list", "Tasks: list"], ["#/tasks/board", "Tasks: board"],
+                        ["#/tasks/review", "Review new follow-ups"], ["#/analytics", "Analytics"], ["#/settings", "Settings"]]) add("Go to", l, "", go(h));
+  for (const t of ["dark", "light", "jarvis"]) add("Theme", `Theme: ${t}`, t === "jarvis" ? "holographic HUD" : "", () => setTheme(t));
+  for (const x of needsItems().filter(x => !x.review)) {
+    if (x.i) add("Needs you", `Done: ${x.i.text}`, shortP(x.i.project), () => todoOp({op: "done", id: x.i.id}));
+    else add("Needs you", `Open blocked: ${goalOf(x.s)}`, shortP(x.s.project), go("#/session/" + x.s.id));
+  }
+  const sessions = DATA.sessions.slice().sort((a, b) => isLive(b) - isLive(a) || (b.end || "").localeCompare(a.end || "")).slice(0, qs.length ? 300 : 8);
+  for (const s of sessions) add("Sessions", `${isLive(s) ? "● " : ""}${goalOf(s)}`, `${shortP(s.project)} · ${fmtD(s.end)}`, go("#/session/" + s.id));
+  for (const s of sessions.slice(0, qs.length ? 300 : 3)) add("Copy", `Copy resume: ${shortP(s.project)}`, goalOf(s), () => navigator.clipboard?.writeText(resumeOf(s)));
+  if (qs.length) for (const i of (DATA.todos || []).filter(isOpen)) add("Tasks", i.text, shortP(i.project), i.session ? () => openWhy(i.id) : go("#/tasks/list"));
+  const hit = o => qs.every(w => (o.label + " " + o.sub + " " + o.group).toLowerCase().includes(w));
+  return out.filter(hit).slice(0, 14);
+}
+function renderCmdk() {
+  CMD_ITEMS = commands($("#cmdk-q").value); CMD_SEL = Math.min(CMD_SEL, Math.max(0, CMD_ITEMS.length - 1));
+  let last = "";
+  $("#cmdk-list").innerHTML = CMD_ITEMS.map((o, k) => { const g = o.group !== last ? `<li class="cmdk-g" role="presentation">${esc(o.group)}</li>` : ""; last = o.group;
+    return g + `<li role="option" data-k="${k}" aria-selected="${k === CMD_SEL}"><span class="l">${esc(o.label)}</span><span class="s">${esc(o.sub)}</span></li>`; }).join("")
+    || `<li class="cmdk-g">Nothing matches.</li>`;
+  $("#cmdk-list [aria-selected=true]")?.scrollIntoView({block: "nearest"});
+}
+function openCmdk() { if (!DATA) return; CMDK.hidden = false; $("#cmdk-q").value = ""; CMD_SEL = 0; renderCmdk(); $("#cmdk-q").focus(); }
+const closeCmdk = () => { CMDK.hidden = true; };
+function runCmd(k) { const o = CMD_ITEMS[k]; if (!o) return; closeCmdk(); o.run(); }
+$("#cmd-btn").addEventListener("click", openCmdk);
+$("#cmdk-q").addEventListener("input", () => { CMD_SEL = 0; renderCmdk(); });
+$("#cmdk-list").addEventListener("click", ev => { const li = ev.target.closest("[data-k]"); if (li) runCmd(+li.dataset.k); });
+CMDK.addEventListener("click", ev => { if (ev.target === CMDK) closeCmdk(); });
+$("#cmdk-q").addEventListener("keydown", ev => {
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault();
+    CMD_SEL = (CMD_SEL + (ev.key === "ArrowDown" ? 1 : -1) + CMD_ITEMS.length) % Math.max(1, CMD_ITEMS.length); renderCmdk(); }
+  else if (ev.key === "Enter") { ev.preventDefault(); runCmd(CMD_SEL); }
+});
+
+// ---------- keys: Ctrl+K or / opens the bar, B briefs, J/K/D/O work through Needs you ----------
+let NEEDI = -1;
+addEventListener("keydown", ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); return CMDK.hidden ? openCmdk() : closeCmdk(); }
+  if (ev.key === "Escape") { if (!CMDK.hidden) return closeCmdk(); if (!BRIEF.hidden) return closeBrief(); }
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || !CMDK.hidden || !WHY.hidden || ev.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  const k = ev.key.toLowerCase();
+  if (k === "/") { ev.preventDefault(); return openCmdk(); }
+  if (k === "b") return brief();
+  if (VIEW !== "overview") return;
+  const rows = [...document.querySelectorAll("#needs .need")];
+  if (!rows.length) return;
+  if (k === "j" || k === "k") { NEEDI = Math.max(0, Math.min(rows.length - 1, NEEDI + (k === "j" ? 1 : -1)));
+    rows.forEach((r, n) => r.classList.toggle("kfocus", n === NEEDI)); rows[NEEDI].scrollIntoView({block: "nearest"}); return; }
+  const row = rows[NEEDI]; if (!row) return;
+  if (k === "d") row.querySelector("[data-done]")?.click();
+  if (k === "o" || k === "enter") row.querySelector("a.b1, a.b2")?.click();
+});
+
 // ---------- wiring ----------
 function render() {
   if (!DATA) return;
@@ -1470,7 +1714,7 @@ async function load() {
     $("#fresh").textContent = `Live · every ${PERIOD/1000} s`; $("#fresh-dot").style.color = "var(--good)";
     $("#live-pill").className = "live-pill"; $("#live-pill").lastChild.textContent = "Live";
     $("#sp-ver").textContent = DATA.version ? "v" + DATA.version : ""; $("#cc-ver").textContent = newestCC() || "";
-    render();
+    render(); maybeAutoBrief();
   } catch (e) {
     $("#err").innerHTML = "Can't reach the dashboard server. Start it with <code>sessionpulse tray</code> or <code>sessionpulse serve</code>.";
     $("#err").style.display = "block";
@@ -1489,12 +1733,15 @@ document.querySelectorAll("#metric button").forEach(b => b.addEventListener("cli
 }));
 $("#q").addEventListener("input", render);
 $("#state-filter").addEventListener("change", render);
-$("#theme").addEventListener("click", () => {
-  const cur = document.documentElement.dataset.theme || "dark";
-  document.documentElement.dataset.theme = cur === "dark" ? "light" : "dark";
-  try { localStorage.setItem("theme", document.documentElement.dataset.theme); } catch {}
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("theme", t); } catch {}
   render();
-});
+}
+const THEMES = ["dark", "light", "jarvis"];
+$("#theme").addEventListener("click", () => setTheme(THEMES[(THEMES.indexOf(document.documentElement.dataset.theme || "dark") + 1) % THEMES.length]));
+try { $("#set-autobrief").checked = localStorage.getItem("autobrief") === "1"; } catch {}
+$("#set-autobrief").addEventListener("change", ev => { try { localStorage.setItem("autobrief", ev.target.checked ? "1" : "0"); } catch {} });
 try {
   const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t;
   const r = localStorage.getItem("range");
