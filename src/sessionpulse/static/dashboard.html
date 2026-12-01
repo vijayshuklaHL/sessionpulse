@@ -1783,7 +1783,7 @@ function brainLayout() {  // rebuild nodes and links from the data; existing nod
   for (const n of nodes) n.deg = (n.kids?.length || 0) + (n.ups?.length || 0);
   BR.nodes = nodes; BR.edges = edges; BR.byId = byId; BR.one = one;
   const S = 110 + 26 * Math.sqrt(nodes.length);  // the brain the graph lives in, sized to the graph
-  if (!BR.skull || fresh.length > nodes.length / 2) BR.skull = {rx: S * 1.05, ry: S};
+  if (!BR.skull || fresh.length > nodes.length / 2) BR.skull = {rx: S * 1.55, ry: S};
   if (fresh.length) settle(fresh.length === nodes.length ? null : new Set(fresh));  // lay out before drawing; old nodes don't move
 }
 const CHARGE = n => n.kind === "core" ? 80 : n.kind === "proj" ? 110 : n.kind === "leaf" ? 18 : 50;  // bigger nodes push harder; projects spread out
@@ -1800,9 +1800,9 @@ function settle(only) {  // run the physics off screen until it's calm; with `on
     for (const e of BR.edges) { const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.hypot(dx, dy) || .01, f = (d - e.len) * .015 * a;
       e.a.vx += dx / d * f; e.a.vy += dy / d * f; e.b.vx -= dx / d * f; e.b.vy -= dy / d * f; }
     for (const n of N) {
-      const oy = 0;  // the middle of the brain outline: the graph stays inside it
+      const oy = 0;  // the graph stays inside a wide oval that fills the panel
       if (n.kind === "core") { n.vx -= n.x * .05; n.vy -= (n.y - oy) * .05; }
-      const ex = n.x / (K.rx * .78), ey = (n.y - oy) / (K.ry * .78), e2 = ex * ex + ey * ey;
+      const ex = n.x / (K.rx * .85), ey = (n.y - oy) / (K.ry * .8), e2 = ex * ex + ey * ey;
       if (e2 > 1) { n.vx -= n.x * .02 * (e2 - 1); n.vy -= (n.y - oy) * .02 * (e2 - 1); }
       if ((only && !only.has(n)) || n.fx != null) { n.vx = n.vy = 0; continue; }
       n.vx *= .8; n.vy *= .8; n.x += Math.max(-10, Math.min(10, n.vx)); n.y += Math.max(-10, Math.min(10, n.vy));
@@ -1825,7 +1825,10 @@ function brainResize() {
   BR.view ||= {k: 1, x: 0, y: 0}; brainLayout(); brainFit();
 }
 function brainFit() { if (BR.fit === false || !BR.skull) return;
-  const K = BR.skull; BR.view = {k: Math.min((BR.w - 40) / (2.5 * K.ry), (BR.h - 16) / (2.4 * K.ry)), x: 0, y: 0}; }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;  // fit the nodes themselves, with room for their labels
+  for (const n of BR.nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+  const k = Math.max(.4, Math.min(2.4, (BR.w - 140) / Math.max(1, x1 - x0), (BR.h - 70) / Math.max(1, y1 - y0)));
+  BR.view = {k, x: -(x0 + x1) / 2 * k, y: -(y0 + y1) / 2 * k + 6}; }
 const radius = n => n.kind === "core" ? 9 : n.kind === "leaf" ? 2.6 : 3.2 + 1.4 * Math.sqrt(n.deg);
 const toScreen = (x, y) => [BR.w / 2 + BR.view.x + x * BR.view.k, BR.h / 2 + BR.view.y + y * BR.view.k];
 const toWorld = (sx, sy) => [(sx - BR.w / 2 - BR.view.x) / BR.view.k, (sy - BR.h / 2 - BR.view.y) / BR.view.k];
@@ -1843,41 +1846,16 @@ function brainSpikes() {  // each new tool call lights its path for a moment: Cl
   });
   if (calls.length) BR.seen = calls[calls.length - 1].t; else if (first) BR.seen = new Date().toISOString();
 }
-// The brain outline is Lucide's "brain" icon (lucide-static 1.85.0), under the ISC license:
-//   Copyright (c) 2026 Lucide Icons and Contributors
-//   Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
-//   granted, provided that the above copyright notice and this permission notice appear in all copies.
-//   THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL
-//   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-//   INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-//   ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-//   THIS SOFTWARE.
-const LUCIDE_BRAIN = ["M12 18V5", "M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4", "M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294",
-  "M17.996 5.125a4 4 0 012.526 5.77", "M18 18a4 4 0 002-7.465", "M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517",
-  "M6 18a4 4 0 01-2-7.465", "M6.004 5.125a4 4 0 00-2.526 5.77"];
-let BRAIN_ART = null;  // the outline, drawn once per size and theme
-function drawBrain(g, C) {
-  const K = BR.skull, k = BR.view.k, [cx, cy] = toScreen(0, 0), size = K.ry * 2.5 * k, key = [size, C.accent].join();
-  if (!BRAIN_ART || BRAIN_ART.key !== key) {
-    const dpr = devicePixelRatio || 1, W = Math.ceil(size + 60), cv = document.createElement("canvas");
-    cv.width = W * dpr; cv.height = W * dpr; const b = cv.getContext("2d"); b.scale(dpr, dpr);
-    const M = new DOMMatrix().translate(W / 2, W / 2).scale(size / 24).translate(-12, -11.6);
-    const glow = b.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, size * .5);
-    glow.addColorStop(0, C.accent + "1c"); glow.addColorStop(.7, C.accent + "08"); glow.addColorStop(1, C.accent + "00");
-    b.fillStyle = glow; b.fillRect(0, 0, W, W);
-    const path = new Path2D(); for (const d of LUCIDE_BRAIN) path.addPath(new Path2D(d), M);
-    b.lineCap = "round"; b.lineJoin = "round"; b.strokeStyle = C.accent;
-    b.globalAlpha = .18; b.lineWidth = Math.max(6, size / 60); b.stroke(path);   // a soft halo
-    b.globalAlpha = .7; b.lineWidth = Math.max(1.6, size / 260); b.shadowColor = C.accent; b.shadowBlur = 14; b.stroke(path);
-    BRAIN_ART = {key, cv, W};
-  }
-  g.globalAlpha = 1; g.drawImage(BRAIN_ART.cv, cx - BRAIN_ART.W / 2, cy - BRAIN_ART.W / 2, BRAIN_ART.W, BRAIN_ART.W);
+function drawBackdrop(g, C) {  // a faint glow behind the network, nothing else
+  const [cx, cy] = toScreen(0, 0), r = Math.max(BR.w, BR.h) * .6, v = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+  v.addColorStop(0, C.accent + "14"); v.addColorStop(.6, C.accent + "06"); v.addColorStop(1, C.accent + "00");
+  g.globalAlpha = 1; g.fillStyle = v; g.fillRect(0, 0, BR.w, BR.h);
 }
 function brainFrame(now) {
   const c = $("#brain"), g = c.getContext("2d"), C = brainColors(), w = BR.w, h = BR.h, k = BR.view.k;
   const H = BR.hover, near = H ? new Set([H, ...(H.kids || []).map(e => e.b), ...(H.ups || []).map(e => e.a)]) : null;
   const lit = x => { const t = BR.glow?.get(x); if (t == null) return 0; const d = now - t; return d < 0 ? 0 : d > 1600 ? (BR.glow.delete(x), 0) : 1 - d / 1600; };
-  g.clearRect(0, 0, w, h); drawBrain(g, C); g.lineCap = "round";
+  g.clearRect(0, 0, w, h); drawBackdrop(g, C); g.lineCap = "round";
   for (const e of BR.edges) {  // links: one colour, a little thicker where more calls flow
     const [x1, y1] = toScreen(e.a.x, e.a.y), [x2, y2] = toScreen(e.b.x, e.b.y), on = H && (e.a === H || e.b === H), L = lit(e);
     g.globalAlpha = on ? .9 : near ? .06 : .28 + .25 * Math.sqrt(e.w) + .6 * L;
@@ -1890,8 +1868,14 @@ function brainFrame(now) {
   for (const n of order) {  // nodes: one colour, sized by how connected they are; Claude, your pointer and live calls in the accent
     const [x, y] = toScreen(n.x, n.y), r = radius(n) * Math.max(.75, Math.min(1.7, k)), L = lit(n);
     const accent = n.kind === "core" || n === H || L, dim = near && !near.has(n);
-    g.globalAlpha = dim ? .18 : 1; g.fillStyle = accent ? C.accent : near?.has(n) ? C.text : C.node;
-    if (accent) { g.shadowColor = C.accent; g.shadowBlur = 14 + 16 * L; }
+    const col = accent ? C.accent : near?.has(n) ? C.text : C.node;
+    g.globalAlpha = dim ? .18 : 1;
+    if (!dim && r > 3) { const halo = g.createRadialGradient(x, y, r * .6, x, y, r * 3.2);  // the neuron's soft glow
+      halo.addColorStop(0, col + (accent ? "55" : "26")); halo.addColorStop(1, col + "00");
+      g.fillStyle = halo; g.beginPath(); g.arc(x, y, r * 3.2, 0, 6.28); g.fill(); }
+    const body = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r);  // lit from the top left
+    body.addColorStop(0, C.text); body.addColorStop(.45, col); body.addColorStop(1, col);
+    g.fillStyle = body; if (accent) { g.shadowColor = C.accent; g.shadowBlur = 12 + 16 * L; }
     g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill(); g.shadowBlur = 0;
     if (n.live) { g.globalAlpha = dim ? .18 : .9; g.strokeStyle = C.accent; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r + 3, 0, 6.28); g.stroke(); }
     let show = n.kind === "core" || n.kind === "proj" || n === H || near?.has(n) || k > (n.kind === "leaf" ? 1.5 : .95);
@@ -1926,7 +1910,7 @@ function renderBrain() {
 function brainStart() { if (BR.raf) return; if (!BR.w) brainResize(); BR.raf = requestAnimationFrame(brainFrame); }
 function brainStop() { cancelAnimationFrame(BR.raf); BR.raf = 0; }
 $("#brain-src").addEventListener("change", ev => { BR.src = ev.target.value; BR.seen = ""; BR.byId = {}; BR.skull = null; BR.fit = true; renderBrain(); brainFit(); });
-addEventListener("resize", () => { if (VIEW === "brain") { BR.w = 0; BRAIN_ART = null; brainResize(); } });
+addEventListener("resize", () => { if (VIEW === "brain") { BR.w = 0; brainResize(); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) brainStop(); else if (VIEW === "brain") brainStart(); });
 const hitNode = (x, y) => { let best = null, bd = 1e9;
   for (const n of BR.nodes) { const d = Math.hypot(n.sx - x, n.sy - y); if (d < Math.max(8, n.sr + 4) && d < bd) { best = n; bd = d; } } return best; };
