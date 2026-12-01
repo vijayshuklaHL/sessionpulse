@@ -16,11 +16,17 @@ See every session at a glance, and never lose track of what a session left for y
 <p align="center"><img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/session-pulse-working-animated.svg" width="760"
   alt="Session Pulse: a terminal prompt whose cursor turns into a pulse line, with Working, Idle and No sessions states"></p>
 
+### Launch video (25 seconds)
+
+https://github.com/user-attachments/assets/6b7747c1-7ec2-4519-8130-dc6599130c14
+
+<sub>Narrated, with sound. Made with <a href="https://github.com/nexu-io/open-design">Open Design</a> from made-up data; the brief, the composition and the render and narration scripts are in <a href="design/launch-video"><code>design/launch-video</code></a>.</sub>
+
 ### See it in action (1 minute)
 
 https://github.com/user-attachments/assets/ba0b1bb5-c1b3-4b1a-816a-23b161823a6a
 
-<sub>Made-up data throughout. Re-record it with <code>tools/showcase/run.sh</code>. The narrated launch promo, and how it was made with Open Design, is in <a href="design/launch-video"><code>design/launch-video</code></a>.</sub>
+<sub>Made-up data throughout. Re-record it with <code>tools/showcase/run.sh</code>.</sub>
 
 
 ---
