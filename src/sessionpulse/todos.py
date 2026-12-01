@@ -17,6 +17,7 @@ MAX_TEXT = 500
 MAX_DETAIL = 600
 KINDS = ("external", "checklist", "decision", "waiting", "task")
 STATUSES = ("hold", "archived")  # parked items: not done, but not on the active list either
+DETECTED = "detected"  # a new follow-up waiting for you to accept it: open, but not reviewed yet
 REASONS = ("not_useful", "wrong_project")  # why a follow-up was dismissed (optional)
 lock = threading.Lock()
 
@@ -205,6 +206,8 @@ def merge_followups(cfg, sess, found, resolved):
                     "detail": redact(_clean(f.get("detail"), 300)) or None,
                     "session": sess.get("id"), "cwd": sess.get("cwd"),
                     "session_at": sess.get("end")}
+            if getattr(cfg, "followups_review", True):
+                item["status"] = DETECTED
             if isinstance(f.get("evidence"), dict):
                 item["evidence"] = f["evidence"]
             twin = maybe_same(item, items, not_same)
@@ -289,6 +292,7 @@ def apply(cfg, op):
     op is a dict: {"op": "add", "text", "project"?} | {"op": "done"|"undo", "id"}
     | {"op": "delete", "id", "reason"?} (reason: one of REASONS, kept with the dismissal)
     | {"op": "delete", "ids": [...]} | {"op": "set", "id", "kind"?, "doing"?, "done"?, "status"?}
+    | {"op": "accept", "id"} | {"op": "accept", "ids": [...]} (take new follow-ups out of review)
     | {"op": "edit", "id", "text"} | {"op": "merge"|"not_same", "id"} (an item flagged as
     `possible_duplicate_of` another). Raises ValueError on anything else."""
     if not isinstance(op, dict):
@@ -303,6 +307,14 @@ def apply(cfg, op):
             items.append({"id": secrets.token_hex(4), "text": text,
                           "project": _clean(op.get("project"), 200) or None,
                           "created": _now(), "done_at": None})
+        elif kind == "accept":
+            ids = set(map(str, op["ids"])) if isinstance(op.get("ids"), list) else {str(op.get("id"))}
+            hits = [i for i in items if i["id"] in ids]
+            if not hits:
+                raise ValueError("no such item")
+            for i in hits:
+                if i.get("status") == DETECTED:
+                    i.pop("status")
         elif kind == "delete" and isinstance(op.get("ids"), list):
             ids = set(map(str, op["ids"]))
             gone = [i for i in items if i["id"] in ids]
@@ -328,6 +340,8 @@ def apply(cfg, op):
                     if hit.get("project") and twin.get("project") and hit["project"] != twin["project"]:
                         _link(cfg, "related", hit["project"], twin["project"])
             elif kind == "set":  # the board: move a card between columns
+                if hit.get("status") == DETECTED and ("kind" in op or op.get("doing")):
+                    hit.pop("status")  # placing it on the board is accepting it
                 if "kind" in op:
                     if op["kind"] not in (*KINDS, None, ""):
                         raise ValueError("unknown kind")
@@ -397,14 +411,16 @@ def kind_stats(cfg):
 
 # ---------- export ----------
 FORMATS = ("md", "csv", "json")
-_PARKED_LABEL = {"hold": "on hold", "archived": "archived"}
+_PARKED_LABEL = {"hold": "on hold", "archived": "archived", "detected": "to review"}
 
 
 def state(item):
-    """open, doing, hold, archived or done."""
+    """detected, open, doing, hold, archived or done."""
     if item.get("done_at"):
         return "done"
-    return item.get("status") if item.get("status") in STATUSES else "doing" if item.get("doing") else "open"
+    if item.get("status") in (*STATUSES, DETECTED):
+        return item["status"]
+    return "doing" if item.get("doing") else "open"
 
 
 def resume(item):

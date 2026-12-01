@@ -43,12 +43,12 @@ h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacin
   color: var(--text-secondary); margin: 0 0 12px; }
 .sub { color: var(--text-muted); font-size: 12px; }
 .spacer { flex: 1; }
-.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border);
-  border-radius: 8px; padding: 2px; }
+.seg { display: inline-flex; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 9px; padding: 3px; }
 .seg button { border: 0; background: none; color: var(--text-secondary); font: inherit;
   font-size: 12px; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary);
-  box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text-primary); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border); }
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
 .grid { display: grid; gap: 14px; }
 .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 14px; }
@@ -415,6 +415,11 @@ a:hover { text-decoration: underline; }
 .titem .top .stx { margin-left: auto; }
 .titem .tx { margin-top: 6px; }
 .empty2 { color: var(--text-muted); padding: 6px 0; }
+.b1.sm, .b2.sm { font-size: 12px; padding: 4px 10px; border-radius: 7px; }
+.review-acts { display: flex; gap: 6px; margin-top: 8px; }
+.review-acts > * { flex: 1; }
+.col-head .b2.sm { margin-left: auto; padding: 1px 8px; font-size: 11px; }
+.k-detected, .k-review { --c: var(--live); }
 .wrap { max-width: none; margin: 0; padding: 0; }
 .board-bar, .toolbar { margin-bottom: 14px; }
 @media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } }
@@ -690,7 +695,7 @@ const needsCount = ns => ns.reduce((a, n) => a + (n.review ? n.review.length : 1
 function needRow(n) {
   if (n.review) return `<li class="need"><span><span class="tagk review">Review</span></span><div><div class="t">${n.review.length} new follow-up${n.review.length > 1 ? "s" : ""} to review</div>
     <div class="m">Accept the ones worth doing; "Not useful" teaches later reads what to skip.</div></div>
-    <div class="acts"><a class="b1" href="#/tasks/board">Review</a></div></li>`;
+    <div class="acts"><a class="b1" href="#/tasks/review">Review</a></div></li>`;
   if (n.s) { const b = briefOf(n.s).brief;
     return `<li class="need"><span><span class="tagk blocked">Blocked</span></span><div><div class="t">${esc(n.s.project)}: ${esc(b.goal || goalOf(n.s))}</div>
       <div class="m">${isLive(n.s) ? "from the summary of a session that is still running" : `from the summary of a session that ended ${esc(ago(n.at))}`}</div><blockquote>${esc(b.blocked)}</blockquote></div>
@@ -1013,6 +1018,7 @@ const twinOf = i => { const t = !i.done_at && i.possible_duplicate_of && (DATA.t
   return t && isOpen(t) ? t : null; };
 const dupNote = i => { const t = twinOf(i); return t ? `<div class="dup">Maybe the same as <q>${esc(t.text)}</q> in ${esc(t.project || "no project")}
   <span class="dup-acts"><button data-dup="merge" data-id="${esc(i.id)}" title="Archive this one as a copy; follow-ups in either project can then close the other">Merge</button><button data-dup="not_same" data-id="${esc(i.id)}" title="Keep both; this pair won't be flagged again">Not the same</button></span></div>` : ""; };
+const reviewActs = i => i.status === "detected" && !i.done_at ? `<div class="review-acts"><button class="b1 sm" data-accept="${esc(i.id)}" title="Keep it on your list">Accept</button><button class="b2 sm" data-del="${esc(i.id)}" data-reason="not_useful" title="Drop it; follow-ups will avoid items like this">Not useful</button></div>` : "";
 const todoRow = (i, done, grouped) => {
   const born = i.session_at || i.created;
   const from = i.source === "session" && i.session
@@ -1020,8 +1026,8 @@ const todoRow = (i, done, grouped) => {
   const auto = done && i.closed_by ? `<span class="from">Closed automatically by a later session.<button class="why-btn" data-why="${esc(i.id)}" title="What closed it">Why?</button> Untick if that's wrong.</span>` : "";
   return `<li class="todo${done ? " is-done" : ""}">
   <input type="checkbox" data-id="${esc(i.id)}" ${done ? "checked" : ""} aria-label="${done ? "Mark not done" : "Mark done"}">
-  <span class="txt">${i.kind ? `<span class="kindtag k-${esc(i.kind)}">${esc(KIND[i.kind] || i.kind)}</span>` : ""}${esc(i.text)}${i.project && !grouped ? `<span class="tag">${esc(i.project)}</span>` : ""}
-    ${i.detail && !done ? `<span class="detail">${esc(i.detail)}</span>` : ""}${done ? "" : from}${auto}${dupNote(i)}</span>
+  <span class="txt">${i.status === "detected" && !done ? `<span class="kindtag k-review">To review</span>` : ""}${i.kind ? `<span class="kindtag k-${esc(i.kind)}">${esc(KIND[i.kind] || i.kind)}</span>` : ""}${esc(i.text)}${i.project && !grouped ? `<span class="tag">${esc(i.project)}</span>` : ""}
+    ${i.detail && !done ? `<span class="detail">${esc(i.detail)}</span>` : ""}${done ? "" : from}${auto}${dupNote(i)}${reviewActs(i)}</span>
   <span class="when" title="${done ? "Done " : i.session_at ? "Discussed " : "Added "}${esc(fmtD(done ? i.done_at : born))}">${done ? fmtT(i.done_at) : ago(Date.parse(born))}</span>
   ${delBtn(i)}</li>`;
 };
@@ -1142,13 +1148,14 @@ const COLS = {
          ["waiting", "Waiting on", "someone owes you"], ["checklist", "Checklist", "audit and verify"],
          ["task", "Later", "for a future session"], ["mine", "Added by me", ""], ["hold", "On hold", "paused for now"],
          ["done", "Done", ""], ["archived", "Archived", "dropped, kept for reference"]],
-  status: [["todo", "To do", ""], ["doing", "Doing", "what you're on now"], ["hold", "On hold", "paused for now"],
+  status: [["detected", "Detected", "new: accept or drop"], ["todo", "To do", ""], ["doing", "Doing", "what you're on now"], ["hold", "On hold", "paused for now"],
            ["done", "Done", ""], ["archived", "Archived", "dropped, kept for reference"]],
 };
 let BY = "kind", DRAG = null;
 const colOf = i => i.done_at ? "done" : PARKED.includes(i.status) ? i.status
-  : BY === "status" ? (i.doing ? "doing" : "todo") : (i.kind || "mine");
+  : BY === "status" ? (i.status === "detected" ? "detected" : i.doing ? "doing" : "todo") : (i.kind || "mine");
 function moveOp(i, col) {
+  if (col === "detected") return null;  // review is for new follow-ups only
   if (col === "done") return {op: "set", id: i.id, done: true};
   if (PARKED.includes(col)) return {op: "set", id: i.id, done: false, status: col};
   const op = {op: "set", id: i.id, done: false, status: null};
@@ -1166,8 +1173,8 @@ const card = i => {
       <span title="${i.done_at ? "Done " + esc(fmtD(i.done_at)) : (i.session_at ? "Discussed " : "Added ") + esc(fmtD(born))}">${i.done_at ? "done " + ago(Date.parse(i.done_at)) : ago(Date.parse(born))}</span>
       ${i.closed_by && i.done_at ? `<span title="A later session showed this was done">· auto</span>` : ""}
       <span class="acts">${i.source === "session" && i.session ? `<button class="why-btn" data-why="${esc(i.id)}" title="${i.closed_by && i.done_at ? "What closed it" : "Where this came from"}">Why?</button>` : ""}${i.session && !i.done_at && !parked ? `<button class="copy" data-copy="cd ${esc(i.cwd || "")} && claude --resume ${esc(i.session)}" title="Copy the command that reopens the session this came from">Resume</button>` : ""}
-        <select data-move="${esc(i.id)}" aria-label="Move to"><option value="">Move…</option>${cols.filter(c => c[0] !== here).map(c => `<option value="${c[0]}">${c[1]}</option>`).join("")}</select></span>
-    </div>${asking ? delBtn(i) : ""}</div>`;
+        <select data-move="${esc(i.id)}" aria-label="Move to"><option value="">Move…</option>${cols.filter(c => c[0] !== here && c[0] !== "detected").map(c => `<option value="${c[0]}">${c[1]}</option>`).join("")}</select></span>
+    </div>${reviewActs(i)}${asking ? delBtn(i) : ""}</div>`;
 };
 
 function renderBoard() {
@@ -1186,7 +1193,8 @@ function renderBoard() {
   $("#board").innerHTML = COLS[BY].map(([k, label, hint]) => {
     const list = (by[k] || []).sort((a, b) => when(b).localeCompare(when(a)));
     const cap = k === "done" || k === "archived" ? 150 : 400;
-    return `<section class="col k-${k}" data-col="${k}"><div class="col-head"><span class="kindtag dot k-${k}"></span>${label}<span class="n">${list.length}</span>${hint ? `<span class="hint">${hint}</span>` : ""}</div>
+    const all = k === "detected" && list.length > 1 ? `<button class="b2 sm" data-accept-all="${esc(list.map(i => i.id).join(","))}" title="Keep every card in this column">Accept all</button>` : "";
+    return `<section class="col k-${k}" data-col="${k}"><div class="col-head"><span class="kindtag dot k-${k}"></span>${label}<span class="n">${list.length}</span>${all || (hint ? `<span class="hint">${hint}</span>` : "")}</div>
       <div class="col-body">${list.slice(0, cap).map(card).join("") || `<div class="col-empty">${k === "done" ? "Drop a card here when it's done" : k === "hold" ? "Drop a card here to pause it" : k === "archived" ? "Drop a card here to shelve it" : "Nothing here"}</div>`}
       ${list.length > cap ? `<div class="col-empty">+${list.length - cap} more; narrow it with the project filter</div>` : ""}</div></section>`;
   }).join("");
@@ -1202,7 +1210,9 @@ function route() {
   const [, v = "", arg = ""] = location.hash.match(/^#\/?([a-z]*)\/?(.*)$/) || [];
   const was = VIEW + SID;
   VIEW = TITLES[v] ? v : "overview"; SID = VIEW === "session" ? decodeURIComponent(arg) : null;
-  if (VIEW === "tasks") TASKMODE = arg === "board" ? "board" : "list";
+  if (VIEW === "tasks") TASKMODE = arg === "board" || arg === "review" ? "board" : "list";
+  if (VIEW === "tasks" && arg === "review" && BY !== "status") {
+    BY = "status"; document.querySelectorAll("#board-by button").forEach(x => x.setAttribute("aria-pressed", x.dataset.b === BY)); }
   for (const k of Object.keys(TITLES)) $("#v-" + k).hidden = k !== VIEW;
   const nav = VIEW === "session" ? "sessions" : VIEW;
   document.querySelectorAll(".nav a").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -1243,9 +1253,9 @@ B.addEventListener("dragover", ev => { const col = ev.target.closest(".col"); if
 B.addEventListener("drop", ev => { const col = ev.target.closest(".col"); if (!col || !DRAG) return; ev.preventDefault();
   const i = (DATA.todos || []).find(t => t.id === DRAG); const to = col.dataset.col; DRAG = null;
   B.querySelectorAll(".over").forEach(e => e.classList.remove("over"));
-  if (i && colOf(i) !== to) todoOp(moveOp(i, to)); else renderBoard(); });
+  const op = i && colOf(i) !== to && moveOp(i, to); op ? todoOp(op) : renderBoard(); });
 B.addEventListener("change", ev => { const s = ev.target.closest("select[data-move]"); if (!s || !s.value) return;
-  const i = (DATA.todos || []).find(t => t.id === s.dataset.move); s.blur(); if (i) todoOp(moveOp(i, s.value)); });
+  const i = (DATA.todos || []).find(t => t.id === s.dataset.move); s.blur(); const op = i && moveOp(i, s.value); if (op) todoOp(op); });
 B.addEventListener("click", ev => {
   const cp = ev.target.closest(".copy");
   if (cp) { navigator.clipboard?.writeText(cp.dataset.copy); cp.textContent = "Copied"; return; }
@@ -1304,6 +1314,9 @@ async function showExcerpt(btn) {
 document.addEventListener("click", ev => {  // before the lists' own handlers
   const w = ev.target.closest("[data-why]");
   if (w) { ev.stopPropagation(); ev.preventDefault(); openWhy(w.dataset.why); }
+  const ac = ev.target.closest("[data-accept],[data-accept-all]");
+  if (ac) { ev.stopPropagation(); ev.preventDefault();
+    return todoOp(ac.dataset.accept ? {op: "accept", id: ac.dataset.accept} : {op: "accept", ids: ac.dataset.acceptAll.split(",")}); }
   const d = ev.target.closest("[data-dup]");
   if (d) { ev.stopPropagation(); ev.preventDefault(); todoOp({op: d.dataset.dup, id: d.dataset.id}); }
 }, true);

@@ -353,6 +353,29 @@ class TodoTests(Fixture):
         self.assertEqual(sorted(d["text"] for d in todos.dismissed(self.cfg)), ["a", "b"])
         self.assertEqual(todos.merge_followups(self.cfg, {"id": "s2", "project": "p"}, [{"text": "a"}], []), (0, 0))
 
+    def test_new_followups_wait_for_review(self):
+        todos.merge_followups(self.cfg, {"id": "s", "project": "p"},
+                              [{"text": t, "kind": "task"} for t in ("a", "b", "c", "d", "e")], [])
+        ids = {i["text"]: i["id"] for i in todos.load(self.cfg)}
+        self.assertEqual({i["status"] for i in todos.load(self.cfg)}, {todos.DETECTED})
+        self.assertTrue(all(todos.is_open(i) for i in todos.load(self.cfg)))  # still open: follow-ups can close them
+        todos.apply(self.cfg, {"op": "accept", "id": ids["a"]})
+        todos.apply(self.cfg, {"op": "accept", "ids": [ids["b"], ids["a"]]})  # accepting twice is harmless
+        todos.apply(self.cfg, {"op": "set", "id": ids["c"], "kind": "decision"})  # moved on the board
+        todos.apply(self.cfg, {"op": "done", "id": ids["d"]})
+        left = {i["text"]: i for i in todos.load(self.cfg)}
+        self.assertEqual([t for t, i in left.items() if i.get("status")], ["e"])
+        self.assertEqual(todos.state(left["e"]), "detected")
+        with self.assertRaises(ValueError):
+            todos.apply(self.cfg, {"op": "accept", "id": "nope"})
+        your_own = todos.apply(self.cfg, {"op": "add", "text": "mine"})[-1]
+        self.assertNotIn("status", your_own)
+
+    def test_review_can_be_turned_off(self):
+        self.cfg.followups_review = False
+        todos.merge_followups(self.cfg, {"id": "s", "project": "p"}, [{"text": "a", "kind": "task"}], [])
+        self.assertNotIn("status", todos.load(self.cfg)[0])
+
     def test_reworded_followups_skipped(self):
         merge = todos.merge_followups
         merge(self.cfg, {"id": "s", "project": "p"},
@@ -443,7 +466,7 @@ class ExportTests(Fixture):
     def test_markdown_groups_by_project_with_resume_commands(self):
         md = todos.export(todos.load(self.cfg), "md")
         self.assertLess(md.index("## No project"), md.index("## work/ops"))
-        self.assertIn("- [ ] Renew the NAS warranty *(external)*\n  > the NAS warranty runs out in May\n"
+        self.assertIn("- [ ] Renew the NAS warranty *(external, to review)*\n  > the NAS warranty runs out in May\n"
                       f"  `cd /home/demo/ops && claude --resume {SID}`", md)
         self.assertNotIn("Old idea", md)
         full = todos.export(todos.load(self.cfg), "md", status="all")
@@ -455,7 +478,7 @@ class ExportTests(Fixture):
         self.assertEqual([i["text"] for i in json.loads(todos.export(items, "json", project=""))], ["Water the plants"])
         rows = list(csv.reader(io.StringIO(todos.export(items, "csv", "work/ops", "all"))))
         self.assertEqual(rows[0][:5], ["id", "text", "project", "kind", "state"])
-        self.assertEqual(sorted(r[4] for r in rows[1:]), ["done", "hold", "open"])
+        self.assertEqual(sorted(r[4] for r in rows[1:]), ["detected", "done", "hold"])  # the follow-up waits for review
         with self.assertRaises(ValueError):
             todos.export(items, "pdf")
 

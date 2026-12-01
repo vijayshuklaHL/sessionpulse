@@ -38,7 +38,7 @@ A list of items:
 - **`source: "session"`**: a follow-up picked out of a session. `kind` is one of `external`, `checklist`, `decision`, `waiting` or `task`. `session`, `cwd` and `session_at` say where it came from, so `cd <cwd> && claude --resume <session>` reopens it.
 - **`evidence`**: a short quote from the session that shows the item is open, checked word for word against the transcript, and the turn it came from (`uuid`, `at`, `role`). Secrets are removed. Items from before 0.2.0 have none.
 - **`done_at`**: when it was ticked, or `null`. When a later session closed it, `closed_by` is that session's id and `closed_evidence` the quote that shows it was done. Reopening it records the session in `not_closed_by`, so that session never closes it again.
-- **`status`**: `hold` or `archived` for parked items; missing for active ones. `doing: true` marks an item in progress.
+- **`status`**: `detected` for a new follow-up waiting for you to accept it (it counts as open, and later sessions can still close it), `hold` or `archived` for parked items, missing for the rest. Accepting, moving the card, or ticking it removes `detected`. `doing: true` marks an item in progress.
 - **`duplicate_of`**: on an archived copy, the id of the item that was kept.
 - **`possible_duplicate_of`**: on a follow-up that looks like an open item in another project; the board offers **Merge** and **Not the same**.
 
@@ -73,5 +73,5 @@ Written each time follow-ups read a session, and sent back with the next read so
 `sessionpulse todo export [--format md|csv|json] [-p PROJECT] [--status open|all]` prints the list; the board's **Export** menu downloads the same thing for the project you picked.
 
 - **md**: grouped by project, with the kind, the detail, the quote and the resume command under each item.
-- **csv**: `id, text, project, kind, state, created, done_at, detail, quote, duplicate_of, resume`. `state` is `open`, `doing`, `hold`, `archived` or `done`. A cell that starts with `=`, `+`, `-` or `@` gets a leading `'` so spreadsheets don't run it as a formula.
+- **csv**: `id, text, project, kind, state, created, done_at, detail, quote, duplicate_of, resume`. `state` is `detected`, `open`, `doing`, `hold`, `archived` or `done`. A cell that starts with `=`, `+`, `-` or `@` gets a leading `'` so spreadsheets don't run it as a formula.
 - **json**: the items as they are in `todos.json`.

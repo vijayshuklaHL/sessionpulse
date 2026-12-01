@@ -69,6 +69,7 @@ for (const theme of ["dark", "light"]) {
 await shot("2-sessions", "desk", "dark", go("#/sessions"), true);
 await shot("4-tasks-list", "desk", "dark", go("#/tasks/list"));
 await shot("5-tasks-board", "desk", "dark", go("#/tasks/board"), true);
+await shot("5-tasks-review", "desk", "dark", go("#/tasks/review"));
 await shot("6-analytics", "desk", "dark", go("#/analytics"), true);
 await shot("7-settings", "desk", "dark", go("#/settings"));
 await shot("8-dismiss", "desk", "dark", dismiss);

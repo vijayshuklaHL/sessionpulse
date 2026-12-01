@@ -281,6 +281,8 @@ def main():
     find = lambda start: next(i for i in todos if i["text"].startswith(start))  # noqa: E731
     find("Decide whether to keep the old revenue job")["status"] = "hold"
     find("Publish the generated API reference")["status"] = "archived"
+    for start in ("Check every code sample", "Tell the analytics channel", "Add a test for invoices"):
+        find(start)["status"] = "detected"  # new follow-ups waiting for review
     twin = next(i for i in todos if i["text"].startswith("Confirm last night's backup"))
     s = by_proj["work/data-pipeline"][-1]
     todos.append({"id": "d0ff", "text": "Check that the nightly backup restores cleanly", "project": "work/data-pipeline",

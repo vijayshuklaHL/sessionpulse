@@ -181,6 +181,7 @@ followups_model = "haiku"
 followups_idle_minutes = 20
 followups_days = 30
 followups_parallel = 3
+followups_review = true # new follow-ups wait in Detected until you accept them
 claude_command = ""      # path to `claude` if it isn't on PATH
 ```
 
@@ -188,7 +189,7 @@ claude_command = ""      # path to `claude` if it isn't on PATH
 
 Off by default, because it uses Claude. When on, the dashboard server checks every 5 minutes for sessions that have been quiet for 20 minutes and changed since it last read them. It sends their prompts and Claude's replies to `claude -p` (Haiku by default) and asks only for what's still open. That counts toward your Claude usage: roughly one small Haiku request per session.
 
-The request runs with all hooks disabled and `--no-session-persistence`, so it never shows up as a session, in this dashboard or in any hook of yours. Items you dismiss are remembered and not picked up again.
+The request runs with all hooks disabled and `--no-session-persistence`, so it never shows up as a session, in this dashboard or in any hook of yours. New follow-ups wait in the board's **Detected** column until you **Accept** them or mark them **Not useful**; set `followups_review = false` to add them straight to the list. Items you dismiss are remembered and not picked up again.
 
 ## Privacy and security
 

@@ -46,6 +46,7 @@ class Config:
     followups_every_minutes: int = 5
     followups_batch: int = 5          # sessions read per round
     followups_parallel: int = 3       # sessions read at the same time
+    followups_review: bool = True     # new follow-ups wait in Detected until you accept them
     claude_command: str = ""          # path to `claude`, if it isn't on PATH
 
     @property

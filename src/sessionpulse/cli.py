@@ -179,7 +179,7 @@ def cmd_todo(cfg, args):
     try:
         if args.action == "add":
             todos.apply(cfg, {"op": "add", "text": " ".join(args.text), "project": args.project})
-        elif args.action in ("done", "undo", "delete"):
+        elif args.action in ("done", "undo", "delete", "accept"):
             for i in args.text:
                 todos.apply(cfg, {"op": args.action, "id": i})
     except ValueError as exc:
@@ -190,7 +190,8 @@ def cmd_todo(cfg, args):
     for i in show:
         tag = f"  [{i['project']}]" if i.get("project") else ""
         when = f"  done {i['done_at'][:10]}" if i["done_at"] else ""
-        print(f"{i['id']}  {i['text']}{tag}{when}")
+        review = "  (to review)" if i.get("status") == todos.DETECTED else ""
+        print(f"{i['id']}  {i['text']}{tag}{when}{review}")
     parked = [i for i in items if not i["done_at"] and i.get("status") in todos.STATUSES]
     if parked and args.action != "list-done":
         held = sum(i["status"] == "hold" for i in parked)
@@ -323,8 +324,8 @@ def main(argv=None):
     sub.add_parser("snapshot", help="print the dashboard data as JSON")
     t = sub.add_parser("todo", help="your to-do list: add, done, undo, delete, list, list-done, export")
     t.add_argument("action", nargs="?", default="list",
-                   choices=["list", "list-done", "add", "done", "undo", "delete", "export"])
-    t.add_argument("text", nargs="*", help="the to-do text (add) or item ids (done/undo/delete)")
+                   choices=["list", "list-done", "add", "done", "undo", "delete", "accept", "export"])
+    t.add_argument("text", nargs="*", help="the to-do text (add) or item ids (done/undo/delete/accept)")
     t.add_argument("-p", "--project", help="tag the new to-do with a project (export: only this project)")
     t.add_argument("--format", choices=todos.FORMATS, default="md", help="export: md (default), csv or json")
     t.add_argument("--status", choices=["open", "all"], default="open",
