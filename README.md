@@ -69,6 +69,7 @@ It reads the files Claude Code already writes under `~/.claude`. **Nothing leave
 - **Starts and exits:** when each session started and ended, and why (`/clear`, Ctrl+D, logout…).
 - **Sessions:** every session, searchable; each opens its own page with a copyable `claude --resume` command.
 - **Get better at Claude Code:** suggestions picked from how you actually work (no `CLAUDE.md` in busy projects, very long sessions, features you haven't tried), with free official docs and Anthropic Academy courses.
+- **Your layout:** drag any panel by its header to move it, drag its corner to resize it; the rest of the page packs around it with no empty gaps, and each page remembers its layout.
 - **Small and private:** standard library only, listens on `127.0.0.1`, needs a token, dark, light and a holographic **Jarvis** theme, works on a phone screen (bottom tab bar).
 
 ## Install

@@ -353,6 +353,27 @@ a:hover { text-decoration: underline; }
 .clock { font-family: var(--mono); font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 8px; padding: 3px 8px; }
 .view { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; min-width: 0; }
+/* Movable, resizable panels: a 12-column grid packed like masonry (4px rows; each panel spans as many rows as
+   it is tall, so nothing leaves a hole). Order and widths are saved per page in this browser. */
+.dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 20px; grid-auto-rows: 4px; align-items: start; min-width: 0; }
+.dash > * { grid-column: span var(--span, 12); margin: 0 !important; position: relative; min-width: 0; }
+.dash > * > .ph, .dash > * > .chart-head, .dash > * > h2 { cursor: grab; }
+.dash > .dragging { opacity: .55; outline: 2px dashed var(--accent); outline-offset: 3px; }
+.dash.moving, .dash.moving * { cursor: grabbing !important; user-select: none; }
+.dgrip { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: 34px; height: 12px; border: 0; padding: 0; border-radius: 6px;
+  background: transparent; cursor: grab; opacity: 0; transition: opacity .15s; z-index: 3; }
+.dgrip::before { content: ""; position: absolute; inset: 4px 6px; border-radius: 3px; background: var(--text-muted); opacity: .55; }
+.dsize { position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; cursor: ew-resize; opacity: 0; transition: opacity .15s; z-index: 3; border: 0; padding: 0; background: none; }
+.dsize::before { content: ""; position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); border-radius: 0 0 3px 0; }
+.dash > *:hover > .dgrip, .dash > *:hover > .dsize, .dgrip:focus-visible, .dsize:focus-visible, .dash > .dragging > .dgrip { opacity: 1; }
+.dspan { position: absolute; right: 24px; bottom: 6px; font: 600 11px var(--mono, monospace); color: var(--accent); z-index: 3; pointer-events: none; }
+@media (max-width: 1100px) { .dash > * { grid-column: span var(--span-md, 12); } }
+@media (max-width: 760px) { .dash > * { grid-column: span 12 !important; } .dgrip, .dsize { display: none; } .dash > * > .ph, .dash > * > .chart-head, .dash > * > h2 { cursor: auto; } }
+@media (prefers-reduced-motion: reduce) { .dgrip, .dsize { transition: none; } }
+.thoughts { max-height: 560px; overflow-y: auto; }
+#activity { max-height: 430px; overflow-y: auto; }
+.dash > [data-fill].filled { display: flex; flex-direction: column; }
+.dash > [data-fill].filled .fill-list { flex: 1 1 0; min-height: 0; max-height: none !important; }
 .panel > .ph { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
 .panel > .ph h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary); text-transform: none; letter-spacing: 0; }
 .panel > .ph .aside { margin-left: auto; color: var(--text-muted); font-size: 12px; }
@@ -477,9 +498,7 @@ a:hover { text-decoration: underline; }
 .k-detected, .k-review { --c: var(--live); }
 .wrap { max-width: none; margin: 0; padding: 0; }
 .board-bar, .toolbar { margin-bottom: 14px; }
-@media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr); }
-  #v-overview .cols > .view { display: contents; }  /* one column: what needs you, then what's running */
-  .o1 { order: 1; } .o2 { order: 2; } .o3 { order: 3; } .o4 { order: 4; } }
+@media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .app { display: block; }
   .side { position: fixed; z-index: 40; bottom: 0; top: auto; left: 0; right: 0; height: auto; flex-direction: row; padding: 6px 4px;
@@ -590,9 +609,8 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
 .thoughts .x .sub { margin-left: 4px; }
 @media (max-width: 1100px) { .brain-cols { grid-template-columns: minmax(0, 1fr); } }
 .ask-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 1.15fr); align-items: start; }
-.ask-main { display: flex; flex-direction: column; min-height: calc(100vh - 150px); }
-.ask-side { display: grid; gap: 20px; position: sticky; top: 16px; }
-.ask-log { flex: 1; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; max-height: calc(100vh - 290px); padding: 4px 2px 12px; }
+.ask-main { display: flex; flex-direction: column; }
+.ask-log { flex: 1; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; min-height: 300px; max-height: calc(100vh - 290px); padding: 4px 2px 12px; }
 .ask-q { align-self: flex-end; max-width: 78%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px 14px 4px 14px; padding: 9px 14px; white-space: pre-wrap; }
 .ask-a { max-width: 92%; line-height: 1.6; color: var(--text-primary); }
 .ask-a p { margin: 0 0 8px; } .ask-a ul { margin: 0 0 8px; padding-left: 20px; } .ask-a li { margin: 2px 0; }
@@ -620,9 +638,9 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
 .ask-sugs button:hover { color: var(--text-primary); border-color: var(--accent); }
 .ask-how { line-height: 1.55; margin: 0 0 12px; }
 .ask-off { max-width: 620px; line-height: 1.6; } .ask-off pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
-.ask-empty { margin: auto 0; text-align: center; color: var(--text-muted); padding: 40px 12px; }
+.ask-empty { margin: 0; text-align: center; color: var(--text-muted); padding: 40px 12px; }
 .ask-empty b { display: block; color: var(--text-primary); font-size: 17px; margin-bottom: 6px; }
-@media (max-width: 1100px) { .ask-cols { grid-template-columns: minmax(0, 1fr); } .ask-side { position: static; } .ask-main { min-height: 60vh; } }
+
 @media (max-width: 700px) { .ask-log { max-height: none; overflow: visible; } .ask-q { max-width: 90%; } .ask-a { max-width: 100%; } }
 </style>
 </head>
@@ -668,16 +686,11 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
 
 <section class="view" id="v-overview">
   <div class="stats" id="ov-stats"></div>
-  <div class="cols">
-    <div class="view">
-    <section class="panel o1"><div class="ph"><h2>Needs you</h2><span class="badge amber" id="needs-n"></span><div class="nfilt" id="needs-filter" role="group" aria-label="Show"></div></div><ul class="needs" id="needs"></ul></section>
-    <section class="panel o3"><div class="ph"><h2>Pick up where you left off</h2><span class="aside">From the summaries of sessions that ended</span></div><div id="handoffs"></div></section>
-    </div>
-    <div class="view">
-    <section class="panel o2"><div class="ph"><h2>Live sessions</h2><span class="badge cyan" id="live-n"></span><a class="aside" href="#/sessions">All sessions</a></div><div id="live"></div><div class="health" id="health"></div></section>
-    <section class="panel o4"><div class="ph"><h2>Activity</h2><span class="aside" id="act-note"></span></div><ul class="feed" id="activity"></ul></section>
-    </div>
-  </div>
+  <div class="dash" data-page="overview">
+    <section class="panel" data-k="needs" data-span="7"><div class="ph"><h2>Needs you</h2><span class="badge amber" id="needs-n"></span><div class="nfilt" id="needs-filter" role="group" aria-label="Show"></div></div><ul class="needs" id="needs"></ul></section>
+    <section class="panel" data-k="live" data-span="5"><div class="ph"><h2>Live sessions</h2><span class="badge cyan" id="live-n"></span><a class="aside" href="#/sessions">All sessions</a></div><div id="live"></div><div class="health" id="health"></div></section>
+    <section class="panel" data-k="pickup" data-span="7"><div class="ph"><h2>Pick up where you left off</h2><span class="aside">From the summaries of sessions that ended</span></div><div id="handoffs"></div></section>
+    <section class="panel" data-k="activity" data-span="5" data-fill="#activity"><div class="ph"><h2>Activity</h2><span class="aside" id="act-note"></span></div><ul class="feed" id="activity"></ul></section>
 </section>
 
 <section class="view" id="v-sessions" hidden>
@@ -739,37 +752,33 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
 </section>
 
 <section class="view" id="v-brief" hidden>
-  <div class="cols ask-cols">
-    <section class="panel ask-main"><div class="ph"><h2>Ask about your work</h2><span class="aside" id="ask-note"></span></div>
+  <div class="dash" data-page="brief">
+    <section class="panel ask-main" data-k="chat" data-span="8" data-fill="#ask-log"><div class="ph"><h2>Ask about your work</h2><span class="aside" id="ask-note"></span></div>
       <div class="ask-log" id="ask-log" aria-live="polite"></div>
       <form class="ask-form" id="ask-form"><textarea id="ask-q" rows="2" maxlength="2000" placeholder="Ask anything about your sessions, tasks and time. Enter to send, Shift+Enter for a new line" aria-label="Your question"></textarea>
         <button class="b1" id="ask-go" type="submit">Ask</button></form></section>
-    <aside class="ask-side">
-      <section class="panel"><div class="ph"><h2>Try asking</h2></div><div class="ask-sugs" id="ask-sugs"></div></section>
-      <section class="panel"><div class="ph"><h2>How it answers</h2></div>
+      <section class="panel" data-k="suggest" data-span="4"><div class="ph"><h2>Try asking</h2></div><div class="ask-sugs" id="ask-sugs"></div></section>
+      <section class="panel" data-k="how" data-span="4"><div class="ph"><h2>How it answers</h2></div>
         <p class="sub ask-how">Each question is one <code>claude -p</code> call on your Claude plan, with every tool turned off. Claude sees summaries only: the sessions in the range you ask about (project, times, what you asked, tools used, the follow-up summary), your to-dos and hours per day. Transcripts are never sent, and secrets are masked first. Links in an answer go to the sessions and tasks it used; suggested changes wait for your click.</p>
         <button class="b2 sm" id="ask-clear" type="button">Clear the conversation</button></section>
-    </aside>
   </div>
 </section>
 
 <section class="view" id="v-brain" hidden>
-  <div class="cols brain-cols">
-    <section class="panel"><div class="ph"><h2>How Claude works</h2><select id="brain-src" aria-label="Which sessions"></select><span class="aside" id="brain-note"></span></div>
+  <div class="dash" data-page="brain">
+    <section class="panel" data-k="graph" data-span="8"><div class="ph"><h2>How Claude works</h2><select id="brain-src" aria-label="Which sessions"></select><span class="aside" id="brain-note"></span></div>
       <div class="brain-wrap" id="brain-wrap"><canvas id="brain" role="img" aria-label="Claude in the middle, linked to the tools, subagents, skills and MCP servers it used"></canvas><div class="brain-tip" id="brain-tip" hidden></div></div>
       <div class="brain-leg"><span><i class="lg core"></i>Claude</span><span><i class="lg node"></i>projects, the tools and MCP servers they used, and what those touched</span><span><i class="lg ring"></i>a running session</span><span><i class="lg spike"></i>lights up as a call happens</span><span class="sub">Bigger node = more connections; thicker link = more calls. Drag nodes, scroll to zoom, drag the background to pan, double-click to fit it all again.</span></div></section>
-    <section class="panel"><div class="ph"><h2>Thoughts</h2><span class="aside">latest tool calls</span></div><ul class="feed thoughts" id="thoughts"></ul></section>
+    <section class="panel" data-k="thoughts" data-span="4" data-fill="#thoughts"><div class="ph"><h2>Thoughts</h2><span class="aside">latest tool calls</span></div><ul class="feed thoughts" id="thoughts"></ul></section>
   </div>
 </section>
 
 <section class="view" id="v-analytics" hidden>
   <div class="stats" id="kpis"></div>
-  <div class="cols">
-    <section class="panel"><div class="ph"><h2>Active time, last 26 weeks</h2><span class="badge-actual">ACTUAL</span><span class="aside">one square per day</span></div><div id="heat"></div></section>
-    <section class="panel"><div class="ph"><h2>Last 30 days</h2><span class="aside">sessions started per day</span></div><div id="last30"></div></section>
-  </div>
-  <div class="grid two">
-    <section class="card">
+  <div class="dash" data-page="analytics">
+    <section class="panel" data-k="heat" data-span="7"><div class="ph"><h2>Active time, last 26 weeks</h2><span class="badge-actual">ACTUAL</span><span class="aside">one square per day</span></div><div id="heat"></div></section>
+    <section class="panel" data-k="last30" data-span="5"><div class="ph"><h2>Last 30 days</h2><span class="aside">sessions started per day</span></div><div id="last30"></div></section>
+    <section class="card" data-k="tokens" data-span="7">
       <div class="chart-head">
         <h2>Token usage per day</h2><div class="spacer"></div>
         <div class="seg" id="metric" role="group" aria-label="Token type">
@@ -779,36 +788,38 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
       <div class="legend" id="usage-legend"></div>
       <div class="chart" id="usage-chart"></div>
     </section>
-    <section class="card">
+    <section class="card" data-k="hours" data-span="5">
       <div class="chart-head"><h2>Active hours per day</h2></div>
       <div class="legend"><span class="sub" id="hours-note"></span></div>
       <div class="chart" id="hours-chart"></div>
     </section>
-  </div>
-  <div class="grid two">
-    <section class="card">
+    <section class="card" data-k="projects" data-span="7">
       <h2>Projects</h2>
       <div class="scroll"><table id="projects"></table></div>
     </section>
-    <section class="card">
+    <section class="card" data-k="exits" data-span="5" data-fill="#events">
       <h2>Starts &amp; exits</h2>
       <div class="events" id="events"></div>
     </section>
-  </div>
-  <section class="card" style="margin-bottom:14px">
+  <section class="card" data-k="learn" data-span="12">
     <div class="chart-head"><h2>Get better at Claude Code</h2><span class="count" id="learn-note"></span></div>
     <div class="strengths" id="strengths"></div>
     <div class="learn-grid" id="suggestions"></div>
     <details class="lib" id="library"><summary>All free learning resources</summary><div class="lib-cols" id="lib-cols"></div></details>
   </section>
+  </div>
 </section>
 
 <section class="view" id="v-settings" hidden>
-  <section class="panel"><div class="ph"><h2>Follow-ups from sessions</h2></div><div id="set-fu"></div></section>
-  <section class="panel"><div class="ph"><h2>Briefing</h2></div>
+  <div class="dash" data-page="settings">
+  <section class="panel" data-k="followups" data-span="6"><div class="ph"><h2>Follow-ups from sessions</h2></div><div id="set-fu"></div></section>
+  <section class="panel" data-k="briefing" data-span="6"><div class="ph"><h2>Briefing</h2></div>
     <label class="check"><input type="checkbox" id="set-autobrief"> Show a briefing the first time I open the dashboard each day</label>
     <p class="sub" style="margin:8px 0 0">It is written from your own data, with no model call. <b>Brief me</b> reads it aloud with an on-device voice: the browser's own if it has one, otherwise this machine's speech service (speech-dispatcher), so nothing is sent anywhere. The name it uses comes from <code>call_me</code> in <code>~/.config/sessionpulse/config.toml</code>.</p></section>
-  <section class="panel"><div class="ph"><h2>About</h2></div><dl class="kv" id="set-about"></dl></section>
+  <section class="panel" data-k="about" data-span="6"><div class="ph"><h2>About</h2></div><dl class="kv" id="set-about"></dl>
+    <p class="sub" style="margin:14px 0 8px">Move any panel by dragging its header, resize it from its bottom-right corner. Each page keeps its layout in this browser.</p>
+    <button class="b2 sm" type="button" id="layout-reset">Reset every page's layout</button></section>
+  </div>
 </section>
 </main>
 </div>
@@ -1014,7 +1025,7 @@ function renderActivity() {
     if (i.source === "session" && i.created) ev.push({t: Date.parse(i.created), c: "var(--accent)", x: `Follow-up found in ${i.project || "a session"}: ${i.text}`});
     if (i.done_at) ev.push({t: Date.parse(i.done_at), c: "var(--good)", x: `${i.closed_by ? "Closed by a later session" : "Done"}: ${i.text}`});
   }
-  const list = ev.filter(e => e.t <= now + 60e3).sort((a, b) => b.t - a.t).slice(0, 12);
+  const list = ev.filter(e => e.t <= now + 60e3).sort((a, b) => b.t - a.t).slice(0, 60);
   $("#act-note").textContent = list.length ? "newest first" : "";
   $("#activity").innerHTML = list.map(e => { const iso = new Date(e.t).toISOString();
     return `<li><span class="t" title="${esc(fmtD(iso))}">${now - e.t < DAY ? fmtT(iso) : new Date(e.t).toLocaleDateString(undefined, {day: "numeric", month: "short"})}</span><span class="dot" style="color:${e.c}"></span><span class="x" title="${esc(e.x)}">${esc(e.x)}</span></li>`;
@@ -1044,20 +1055,19 @@ function renderSession(id) {
     <h2 class="s-title">${esc(goalOf(s))}</h2>
     <div class="s-meta"><span class="st ${st[0]}" style="margin:0"><span class="dot"></span>${esc(st[1])}</span><span title="${esc(s.cwd)}">${esc(s.project)}</span><span>started ${esc(fmtD(s.start))}</span><span>${fmtH(s.hours || 0)} active</span><span>${esc(shortModel(s.model))}</span><span>${s.prompts || 0} prompts</span><span>${s.agents || 0} subagents</span></div>
     <div class="cmd"><button class="b1 copy" data-copy="${esc(cmd)}">Copy resume command</button><code>${esc(cmd)}</code></div>
-    <div class="cols" style="margin-top:20px">
-      <section class="panel"><div class="ph"><h2>Handoff</h2><span class="aside">${B ? `summary of ${B.turns || "?"} turns, written ${esc(fmtD(B.at))}` : ""}</span></div>${handoff}
+    <div class="dash" data-page="session" style="margin-top:20px">
+      <section class="panel" data-k="handoff" data-span="7"><div class="ph"><h2>Handoff</h2><span class="aside">${B ? `summary of ${B.turns || "?"} turns, written ${esc(fmtD(B.at))}` : ""}</span></div>${handoff}
         ${B ? `<p class="sub" style="margin:16px 0 0">Every line is written by the model from the transcript. Quoted facts with links to their turn come in a later version.</p>` : ""}</section>
-      <div class="view">
-        <section class="panel"><div class="ph"><h2>Tasks from this session</h2><span class="aside">${tasks.filter(isOpen).length} open · ${tasks.filter(i => i.done_at).length} done</span></div>${tlist}</section>
-        <section class="panel"><div class="ph"><h2>Usage</h2><span class="badge-actual">ACTUAL</span><span class="aside">tokens</span></div>${usage}</section>
-        <section class="panel"><div class="ph"><h2>Details</h2></div><dl class="kv">
+        <section class="panel" data-k="tasks" data-span="5"><div class="ph"><h2>Tasks from this session</h2><span class="aside">${tasks.filter(isOpen).length} open · ${tasks.filter(i => i.done_at).length} done</span></div>${tlist}</section>
+        <section class="panel" data-k="usage" data-span="5"><div class="ph"><h2>Usage</h2><span class="badge-actual">ACTUAL</span><span class="aside">tokens</span></div>${usage}</section>
+        <section class="panel" data-k="details" data-span="5"><div class="ph"><h2>Details</h2></div><dl class="kv">
           <dt>Session</dt><dd><code>${esc(s.id)}</code></dd><dt>Directory</dt><dd>${esc(s.cwd)}</dd>
           <dt>Last activity</dt><dd>${esc(fmtD(s.end))}</dd><dt>Exit</dt><dd>${exit}</dd>
           <dt>Model</dt><dd>${esc(shortModel(s.model))}${s.version ? " · Claude Code " + esc(s.version) : ""}</dd>
           <dt>Work</dt><dd>${s.tools || 0} tool calls · ${s.agents || 0} subagents</dd>
           <dt>First prompt</dt><dd>${esc(s.first_prompt || "—")}</dd><dt>Last prompt</dt><dd>${esc(s.last_prompt || "—")}</dd></dl></section>
-      </div>
     </div>`;
+  dashInit(el.querySelector(".dash"));
 }
 
 // ---------- settings ----------
@@ -1725,6 +1735,7 @@ function commands(q) {
   if (detected.length) add("Do", `Accept all new follow-ups (${detected.length})`, "keep them on your list", () => todoOp({op: "accept", ids: detected.map(i => i.id)}));
   for (const [h, l] of [["#/", "Overview"], ["#/sessions", "Sessions"], ["#/tasks/list", "Tasks: list"], ["#/tasks/board", "Tasks: board"],
                         ["#/tasks/review", "Review new follow-ups"], ["#/brief", "Brief: ask about your work"], ["#/analytics", "Analytics"], ["#/settings", "Settings"]]) add("Go to", l, "", go(h));
+  if (document.querySelector(`#v-${VIEW} .dash`)) add("Do", "Reset this page's layout", "put its panels back where they started", () => dashReset(document.querySelector(`#v-${VIEW} .dash`).dataset.page));
   for (const t of ["dark", "light", "jarvis"]) add("Theme", `Theme: ${t}`, t === "jarvis" ? "holographic HUD" : "", () => setTheme(t));
   for (const x of needsItems().filter(x => !x.review)) {
     if (x.i) add("Needs you", `Done: ${x.i.text}`, shortP(x.i.project), () => todoOp({op: "done", id: x.i.id}));
@@ -1955,7 +1966,7 @@ function renderBrain() {
   brainLayout(); brainSpikes();
   const {src, P} = brainModel(), calls = Object.values(P).reduce((a, p) => a + p.count, 0);
   $("#brain-note").textContent = `${fmtN(calls)} tool calls · ${plural(src.length, "session")}${BR.src ? "" : RANGE ? ` · last ${RANGE === 1 ? "day" : RANGE + " days"}` : ""}`;
-  const feed = (BR.src ? src : DATA.sessions).flatMap(s => (s.recent_tools || []).map(r => ({...r, p: s.project}))).sort((a, b) => b.t.localeCompare(a.t)).slice(0, 24);
+  const feed = (BR.src ? src : DATA.sessions).flatMap(s => (s.recent_tools || []).map(r => ({...r, p: s.project}))).sort((a, b) => b.t.localeCompare(a.t)).slice(0, 80);
   const key = feed.map(r => r.t + r.tool).join();
   if (key !== BR.feedKey) { BR.feedKey = key; const C = brainColors();
     $("#thoughts").innerHTML = feed.map(r => `<li><span class="t">${fmtT(r.t)}</span><span class="dot" style="color:${C.accent}"></span><span class="x"><b>${esc(famLabel(famOf(r.tool)))}</b> ${esc(r.tool.startsWith("mcp__") ? r.tool.split("__").pop() : r.tool)}${r.hint ? ` · <span class="mono">${esc(r.hint)}</span>` : ""}${r.agent ? ` <span class="tagk review">subagent</span>` : ""} <span class="sub">${esc(shortP(r.p))}</span></span></li>`).join("")
@@ -2092,9 +2103,153 @@ $("#ask-log").addEventListener("click", async ev => {
     $("#ask-log").dataset.sig = ""; renderAsk(); }
 });
 
+// ---------- movable, resizable panels (.dash) ----------
+// Each page's panels sit in a 12-column grid. A panel spans --span columns and as many 4px rows as it is tall
+// (worked out by a ResizeObserver), and the grid packs them densely, so a short panel never leaves a hole beside
+// a tall one. Drag a panel by its header (or the handle on top) to move it; drag its bottom-right corner to make
+// it wider or narrower. Keyboard: focus the handle, arrows move, Shift+arrows resize. Saved per page in this browser.
+const ROW = 4, GAP = 20, MIN_SPAN = 3;
+let rt;
+let PDRAG = null;
+const layoutKey = page => "layout:" + page;
+function layoutLoad(page) { try { return JSON.parse(localStorage.getItem(layoutKey(page)) || "null") || {}; } catch { return {}; } }
+function layoutSave(dash) {
+  const panels = [...dash.children].filter(x => x.dataset.k);
+  const L = {order: panels.map(x => x.dataset.k), span: Object.fromEntries(panels.map(x => [x.dataset.k, +x.dataset.span]))};
+  try { localStorage.setItem(layoutKey(dash.dataset.page), JSON.stringify(L)); } catch {}
+}
+function setSpan(el, n) {
+  n = Math.max(MIN_SPAN, Math.min(12, Math.round(n))); el.dataset.span = n;
+  el.style.setProperty("--span", n); el.style.setProperty("--span-md", n <= 6 ? 6 : 12);
+}
+// Masonry: each panel goes, in order, to the spot where the columns it needs are lowest (ties: leftmost), at
+// exact grid positions. Then each panel with space under it (before the next panel in its columns, or the
+// bottom of the page) stretches to fill it; list panels (data-fill) show more rows instead of blank space.
+function effSpan(dash, el) { return dash.clientWidth < 1000 ? 12 : +el.dataset.span || 12; }  // narrow: one column
+function pack(dash) {
+  if (!dash || !dash.offsetParent) return;
+  const panels = [...dash.children].filter(x => x.dataset.k && !x.hidden);
+  for (const el of panels) {
+    el.style.minHeight = ""; el.classList.remove("filled"); el.style.gridColumn = `span ${effSpan(dash, el)}`; el.style.gridRow = "";
+    if (el.dataset.fill) el.querySelector(el.dataset.fill)?.classList.add("fill-list");
+  }
+  const sky = Array(12).fill(0), placed = [];
+  for (const el of panels) {
+    const sp = effSpan(dash, el), rows = Math.max(1, Math.ceil((el.getBoundingClientRect().height + GAP) / ROW));
+    let best = 0, top = Infinity;
+    for (let c = 0; c + sp <= 12; c++) { const t = Math.max(...sky.slice(c, c + sp)); if (t < top - 2) { top = t; best = c; } }
+    for (let c = best; c < best + sp; c++) sky[c] = top + rows;
+    placed.push({el, c: best, sp, r: top, rows});
+  }
+  // Fill: each panel grows down to the next panel in its columns (or the bottom), then sideways into columns
+  // that stay empty for its whole height. A grid of who holds each 4px row keeps it exact.
+  const bottom = Math.max(0, ...sky), occ = Array.from({length: bottom}, () => Array(12).fill(null));
+  const mark = (p, c0, c1, r0, r1) => { for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) occ[r][c] = p; };
+  const free = (c, r0, r1) => { for (let r = r0; r < r1; r++) if (occ[r][c]) return false; return true; };
+  placed.forEach(p => mark(p, p.c, p.c + p.sp, p.r, p.r + p.rows));
+  for (const p of placed) {
+    let end = p.r + p.rows;
+    while (end < bottom && [...Array(p.sp).keys()].every(i => !occ[end][p.c + i])) end++;
+    mark(p, p.c, p.c + p.sp, p.r + p.rows, end);
+    while (p.c + p.sp < 12 && free(p.c + p.sp, p.r, end)) { mark(p, p.c + p.sp, p.c + p.sp + 1, p.r, end); p.sp++; }
+    while (p.c > 0 && free(p.c - 1, p.r, end)) { p.c--; p.sp++; mark(p, p.c, p.c + 1, p.r, end); }
+    p.el.style.gridColumn = `${p.c + 1} / span ${p.sp}`;
+    p.el.style.gridRow = `${p.r + 1} / span ${end - p.r}`;
+    if (end - p.r > p.rows || p.sp > effSpan(dash, p.el)) { p.el.style.minHeight = (end - p.r) * ROW - GAP + "px"; p.el.classList.add("filled"); }
+  }
+}
+const PACKS = new Set();
+const packSoon = dash => { PACKS.add(dash); if (PACKS.size === 1) requestAnimationFrame(() => { const ds = [...PACKS]; PACKS.clear(); ds.forEach(pack); }); };
+const dashRO = "ResizeObserver" in window ? new ResizeObserver(es => { for (const e of es) packSoon(e.target.parentElement); }) : null;
+const OBSERVED = new Map();  // page -> its panels being watched (the session page is redrawn, so let go of the old ones)
+function dashInit(dash) {
+  if (!dash) return;
+  const L = layoutLoad(dash.dataset.page), panels = [...dash.children].filter(x => x.dataset.k);
+  for (const old of OBSERVED.get(dash.dataset.page) || []) if (!panels.includes(old)) dashRO?.unobserve(old);
+  OBSERVED.set(dash.dataset.page, panels);
+  if (!dash.dataset.base) dash.dataset.base = JSON.stringify(Object.fromEntries(panels.map(x => [x.dataset.k, +x.dataset.span])));
+  if (L.order) {  // saved order first; panels it doesn't know (new in a later version) keep their place at the end
+    const rank = k => { const i = L.order.indexOf(k); return i < 0 ? 1e3 + panels.findIndex(x => x.dataset.k === k) : i; };
+    panels.slice().sort((a, b) => rank(a.dataset.k) - rank(b.dataset.k)).forEach(x => dash.appendChild(x));
+  }
+  for (const el of panels) {
+    setSpan(el, L.span?.[el.dataset.k] ?? +el.dataset.span ?? 12);
+    if (!el.querySelector(":scope > .dgrip")) {
+      const title = el.querySelector("h2")?.textContent || "panel";
+      el.insertAdjacentHTML("afterbegin", `<button class="dgrip" type="button" aria-label="Move ${esc(title)}: arrow keys move it, Shift and arrows resize it" title="Drag to move"></button>`);
+      el.insertAdjacentHTML("beforeend", `<button class="dsize" type="button" tabindex="-1" aria-hidden="true" title="Drag to resize"></button>`);
+    }
+    dashRO?.observe(el);
+  }
+  pack(dash);
+}
+function dashReset(page) {
+  for (const d of document.querySelectorAll(page ? `.dash[data-page="${page}"]` : ".dash")) {
+    try { localStorage.removeItem(layoutKey(d.dataset.page)); } catch {}
+    const base = JSON.parse(d.dataset.base || "{}"), keys = Object.keys(base);
+    [...d.children].filter(x => x.dataset.k).sort((a, b) => keys.indexOf(a.dataset.k) - keys.indexOf(b.dataset.k))
+      .forEach(x => { setSpan(x, base[x.dataset.k] ?? 12); d.appendChild(x); });
+    pack(d);
+  }
+  if (!page) for (const k of Object.keys(localStorage)) if (k.startsWith("layout:")) try { localStorage.removeItem(k); } catch {}
+  afterLayout();
+}
+function afterLayout() { if (VIEW === "brain") { BR.w = 0; brainResize(); } clearTimeout(rt); rt = setTimeout(render, 60); }
+const interactive = t => t.closest("a, button:not(.dgrip):not(.dsize), input, select, textarea, label, summary, [contenteditable], .seg, .nfilt");
+document.addEventListener("pointerdown", ev => {
+  if (ev.button !== 0 || matchMedia("(max-width: 760px)").matches) return;
+  const el = ev.target.closest(".dash > [data-k]"); if (!el) return;
+  const dash = el.parentElement, size = ev.target.closest(".dsize");
+  const head = ev.target.closest(".dgrip") || (!interactive(ev.target) && ev.target.closest(".dash > [data-k] > .ph, .dash > [data-k] > .chart-head, .dash > [data-k] > h2"));
+  if (!size && !head) return;
+  PDRAG = {el, dash, mode: size ? "size" : "move", x: ev.clientX, y: ev.clientY, on: false, last: null};
+  if (size) { const r = el.getBoundingClientRect(); PDRAG.left = r.left; ev.preventDefault(); }
+});
+addEventListener("pointermove", ev => {
+  if (!PDRAG) return;
+  const {el, dash} = PDRAG;
+  if (!PDRAG.on) { if (Math.hypot(ev.clientX - PDRAG.x, ev.clientY - PDRAG.y) < 6) return;
+    PDRAG.on = true; el.classList.add("dragging"); dash.classList.add("moving");
+    if (PDRAG.mode === "size") el.insertAdjacentHTML("beforeend", `<span class="dspan"></span>`); }
+  ev.preventDefault();
+  if (PDRAG.mode === "size") {  // snap the width to whole columns
+    const col = (dash.clientWidth - GAP * 11) / 12, n = Math.round((ev.clientX - PDRAG.left + GAP) / (col + GAP));
+    setSpan(el, n); pack(dash); const tip = el.querySelector(".dspan"); if (tip) tip.textContent = `${el.dataset.span}/12`;
+    if (VIEW === "brain" && el.dataset.k === "graph") { BR.w = 0; brainResize(); }
+    return;
+  }
+  const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".dash > [data-k]");
+  if (!over || over === el || over.parentElement !== dash) { if (over === el) PDRAG.last = null; return; }
+  const r = over.getBoundingClientRect(), after = (ev.clientY - r.top) / r.height > .5 || ((ev.clientX - r.left) / r.width > .66 && (ev.clientY - r.top) / r.height > .25);
+  const sig = over.dataset.k + after;
+  if (PDRAG.last === sig) return;  // don't flip back and forth while the pointer stays over the same half
+  PDRAG.last = sig; dash.insertBefore(el, after ? over.nextSibling : over); pack(dash);
+});
+function dragEnd() {
+  if (!PDRAG) return;
+  const {el, dash, on} = PDRAG; PDRAG = null;
+  el.classList.remove("dragging"); dash.classList.remove("moving"); el.querySelector(".dspan")?.remove();
+  if (on) { layoutSave(dash); afterLayout();
+    const eat = e => { e.stopPropagation(); e.preventDefault(); };  // the click that ends a drag isn't a click
+    addEventListener("click", eat, {capture: true}); setTimeout(() => removeEventListener("click", eat, {capture: true}), 0); }
+}
+addEventListener("pointerup", dragEnd); addEventListener("pointercancel", dragEnd);
+document.addEventListener("keydown", ev => {
+  const g = ev.target.closest?.(".dgrip"); if (!g) return;
+  const el = g.parentElement, dash = el.parentElement, k = ev.key;
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(k)) return;
+  ev.preventDefault();
+  if (ev.shiftKey && (k === "ArrowLeft" || k === "ArrowRight")) setSpan(el, +el.dataset.span + (k === "ArrowRight" ? 1 : -1));
+  else if (k === "ArrowLeft" || k === "ArrowUp") { const p = el.previousElementSibling; if (p) dash.insertBefore(el, p); }
+  else { const n = el.nextElementSibling; if (n) dash.insertBefore(n, el); }
+  pack(dash); g.focus(); layoutSave(dash); afterLayout();
+});
+document.querySelectorAll(".dash").forEach(dashInit);
+$("#layout-reset").addEventListener("click", () => dashReset());
+
 // ---------- wiring ----------
 function render() {
-  if (!DATA) return;
+  if (!DATA || PDRAG?.on) return;
   const needs = needsItems(), open = (DATA.todos || []).filter(isOpen).length, live = DATA.sessions.filter(isLive).length;
   $("#board-badge").textContent = open || "";
   const minute = Date.now() - 60e3; $("#nb-brain").textContent = DATA.sessions.reduce((a, s) => a + (s.recent_tools || []).filter(r => Date.parse(r.t) > minute).length, 0) || ""; $("#nb-needs").textContent = needsCount(needs) || ""; $("#nb-live").textContent = live || "";
@@ -2164,7 +2319,7 @@ try {
   const r = localStorage.getItem("range");
   if (r !== null) { RANGE = +r; document.querySelectorAll("#range button").forEach(x => x.setAttribute("aria-pressed", x.dataset.d === r)); }
 } catch {}
-let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { document.querySelectorAll(".dash").forEach(pack); render(); }, 150); });
 try { const b = localStorage.getItem("boardBy"); if (b && COLS[b]) { BY = b;
   document.querySelectorAll("#board-by button").forEach(x => x.setAttribute("aria-pressed", x.dataset.b === b)); } } catch {}
 const tick = () => { $("#clock").textContent = new Date().toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit"}); };
