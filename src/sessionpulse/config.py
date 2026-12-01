@@ -49,6 +49,8 @@ class Config:
     followups_review: bool = True     # new follow-ups wait in Detected until you accept them
     claude_command: str = ""          # path to `claude`, if it isn't on PATH
     call_me: str = ""                 # the name the dashboard's briefing greets you by
+    voice_model: str = ""             # a Piper voice (.onnx) for the briefing; empty: the system voice
+    piper_command: str = ""           # path to `piper`, if it isn't on PATH or in ~/.local/share/piper-venv
 
     @property
     def claude(self) -> Path:

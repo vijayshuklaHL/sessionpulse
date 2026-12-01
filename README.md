@@ -187,6 +187,7 @@ followups_parallel = 3
 followups_review = true # new follow-ups wait in Detected until you accept them
 claude_command = ""      # path to `claude` if it isn't on PATH
 call_me = ""             # the name the briefing greets you by
+voice_model = ""         # a Piper voice (.onnx) for the briefing, e.g. "~/.local/share/piper-voices/en_GB-alba-medium.onnx"
 ```
 
 ### Follow-ups

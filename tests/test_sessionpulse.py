@@ -290,6 +290,27 @@ class ServerTests(Fixture):
         with unittest.mock.patch.object(server, "speaker", return_value=None):
             self.assertEqual(self.post({"text": "hi"}, path="/api/speak")[0], 501)
 
+    def test_speak_with_a_piper_voice(self):
+        tmp = Path(self.tmp.name)
+        fake = tmp / "piper"
+        fake.write_text("#!/bin/sh\ncat\n")  # stands in for piper: the "audio" is the text itself
+        fake.chmod(0o755)
+        model = tmp / "voice.onnx"
+        model.write_bytes(b"x")
+        (tmp / "voice.onnx.json").write_text('{"audio": {"sample_rate": 16000}}')
+        heard = tmp / "heard"
+        self.cfg.voice_model, self.cfg.piper_command = str(model), str(fake)
+        rates = []
+        def fake_player(rate):
+            rates.append(rate)
+            return ["sh", "-c", f"cat > {heard}"]
+        with unittest.mock.patch.object(server, "player", side_effect=fake_player), \
+             unittest.mock.patch.object(server, "speaker", return_value=None):
+            self.assertEqual(self.post({"text": "Good evening."}, path="/api/speak")[0], 200)
+            self.assertEqual(self.post({"stop": True}, path="/api/speak")[0], 200)
+        self.assertEqual(heard.read_text(), "Good evening.")
+        self.assertIn(16000, rates)  # the voice's own sample rate
+
     def test_export_downloads_the_list(self):
         for text, project in (('=HYPERLINK("x")', "a"), ("ship it", "b")):
             todos.apply(self.cfg, {"op": "add", "text": text, "project": project})

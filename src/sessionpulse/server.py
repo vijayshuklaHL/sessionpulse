@@ -13,10 +13,12 @@ import hmac
 import json
 import shutil
 import subprocess
+import threading
 from datetime import date
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from . import __version__, config, followups, reader, todos
@@ -42,14 +44,74 @@ def speaker():
     return shutil.which("spd-say")
 
 
-def speak(text):
-    """Say one line and return when it has been spoken (or cancelled)."""
-    subprocess.run([speaker(), "-w", "-l", "en", "-t", "male1", "-r", "-5", "-p", "-15", "--", text],
-                   capture_output=True, timeout=120)
+def piper_voice(cfg):
+    """(piper, model, sample rate) when a Piper voice is configured and installed, else None.
+    Piper is a separate program (GPL); Session Pulse only runs it."""
+    model = Path(cfg.voice_model).expanduser() if cfg.voice_model else None
+    if not model or not model.is_file():
+        return None
+    exe = cfg.piper_command or shutil.which("piper") or str(Path.home() / ".local/share/piper-venv/bin/piper")
+    if not (shutil.which(exe) or Path(exe).is_file()):
+        return None
+    try:
+        rate = int(json.loads(Path(str(model) + ".json").read_text())["audio"]["sample_rate"])
+    except (OSError, ValueError, KeyError, TypeError):
+        rate = 22050
+    return exe, model, rate
+
+
+def player(rate):
+    """A command that plays raw 16-bit mono audio from stdin."""
+    for name, args in (("pw-play", ["--rate", str(rate), "--channels", "1", "--format", "s16", "-"]),
+                       ("paplay", ["--raw", f"--rate={rate}", "--format=s16le", "--channels=1"]),
+                       ("aplay", ["-q", "-r", str(rate), "-f", "S16_LE", "-c", "1", "-t", "raw"])):
+        exe = shutil.which(name)
+        if exe:
+            return [exe, *args]
+    return None
+
+
+_playing, _play_lock = [], threading.Lock()  # the line being spoken, so Stop can end it
+
+
+def can_speak(cfg):
+    return bool((piper_voice(cfg) and player(22050)) or speaker())
+
+
+def speak(cfg, text):
+    """Say one line and return when it has been spoken (or stopped)."""
+    voice = piper_voice(cfg)
+    play_cmd = voice and player(voice[2])
+    if not play_cmd:
+        subprocess.run([speaker(), "-w", "-l", "en", "-t", "male1", "-r", "-5", "-p", "-15", "--", text],
+                       capture_output=True, timeout=120)
+        return
+    synth = subprocess.Popen([voice[0], "-m", str(voice[1]), "--output-raw"], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    play = subprocess.Popen(play_cmd, stdin=synth.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    synth.stdout.close()
+    with _play_lock:
+        _playing[:] = [synth, play]
+    try:
+        synth.stdin.write(text.encode())
+        synth.stdin.close()
+    except BrokenPipeError:
+        pass
+    try:
+        play.wait(timeout=120)
+    except subprocess.TimeoutExpired:
+        play.kill()
+    synth.wait()
 
 
 def hush():
-    subprocess.run([speaker(), "-C"], capture_output=True, timeout=10)
+    with _play_lock:
+        for p in _playing:
+            if p.poll() is None:
+                p.kill()
+        _playing.clear()
+    if speaker():
+        subprocess.run([speaker(), "-C"], capture_output=True, timeout=10)
 
 
 def make_handler(cfg: config.Config, tok: str):
@@ -110,7 +172,7 @@ def make_handler(cfg: config.Config, tok: str):
                 data["briefs"] = {k: v for k, v in followups.load_briefs(cfg).items() if k in ids}
                 data["version"] = __version__
                 data["call_me"] = cfg.call_me
-                data["speech"] = bool(speaker())
+                data["speech"] = can_speak(cfg)
                 return self.send(200, json.dumps(data).encode(), "application/json")
             if url.path == "/api/excerpt":
                 return self.excerpt(parse_qs(url.query))
@@ -182,8 +244,8 @@ def make_handler(cfg: config.Config, tok: str):
 
         def speak(self, raw):
             """{"text": "..."} speaks one line and answers when it's done; {"stop": true} cancels."""
-            if not speaker():
-                return self.send(501, b'{"error": "no speech service (install speech-dispatcher)"}', "application/json")
+            if not can_speak(cfg):
+                return self.send(501, b'{"error": "no voice: set voice_model (Piper) or install speech-dispatcher"}', "application/json")
             try:
                 body = json.loads(raw)
             except ValueError:
@@ -194,7 +256,7 @@ def make_handler(cfg: config.Config, tok: str):
             text = body.get("text") if isinstance(body, dict) else None
             if not isinstance(text, str) or not text.strip() or len(text) > SPEAK_MAX:
                 return self.send(400, b'{"error": "text: 1 to 600 characters"}', "application/json")
-            speak(" ".join(text.split()))
+            speak(cfg, " ".join(text.split()))
             return self.send(200, b"{}", "application/json")
 
     return Handler
