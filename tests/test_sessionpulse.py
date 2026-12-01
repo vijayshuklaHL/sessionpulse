@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from sessionpulse import cli, config, followups, hook, install, learn, reader, server, status, todos, tray  # noqa: E402
+from sessionpulse import brief, cli, config, followups, hook, install, learn, reader, server, status, todos, tray  # noqa: E402
 
 SID = "11111111-2222-3333-4444-555555555555"
 
@@ -306,6 +306,26 @@ class ServerTests(Fixture):
             return r.status, r.read()
         except urllib.error.HTTPError as e:
             return e.code, e.read()
+
+    def test_ask_is_off_by_default_and_answers_when_on(self):
+        code, body = self.post({"question": "What did I do?"}, path="/api/ask")
+        self.assertEqual(code, 403)
+        self.assertIn("brief_chat", json.loads(body)["error"])
+        self.cfg.brief_chat = True
+        with unittest.mock.patch.object(followups, "ask_claude",
+                                        return_value={"answer": "You said hi. [s:11111111] [s:deadbeef]", "actions": []}) as m:
+            code, body = self.post({"question": "What did I do in the last 365 days?"}, path="/api/ask")
+        self.assertEqual(code, 200, body)
+        e = json.loads(body)
+        self.assertEqual(e["a"], "You said hi. [s:11111111]")  # a made-up id is dropped
+        self.assertEqual(e["refs"]["sessions"], {"11111111": SID})
+        self.assertEqual(m.call_args.kwargs["model"], "sonnet")
+        self.assertEqual(m.call_args.kwargs["system"], brief.SYSTEM)
+        code, _, body = self.get("/api/chats", {"Cookie": self.get(f"/?token={config.token(self.cfg)}")[1]["Set-Cookie"].split(";")[0]})
+        self.assertEqual([c["q"] for c in json.loads(body)], ["What did I do in the last 365 days?"])
+        self.assertEqual(self.post({"clear": True}, path="/api/ask")[0], 200)
+        self.assertEqual(brief.load_chats(self.cfg), [])
+        self.assertEqual(self.post({"question": ""}, path="/api/ask")[0], 400)
 
     def test_speak_runs_the_local_speech_service(self):
         calls = []
@@ -1165,3 +1185,56 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BriefTests(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.today = self.t0.date()
+        self.write([user(self.t0, "Rotate the key sk-abcdefghijklmnopqrstuvwx and deploy"), assistant(self.t0, "m1", 1, tool=True)])
+        self.snap = reader.snapshot(self.cfg)
+        todos.apply(self.cfg, {"op": "add", "text": "Book the maintenance window", "project": "work/demo"})
+        self.tid = todos.load(self.cfg)[0]["id"]
+
+    def test_span_reads_the_range_from_the_question(self):
+        d = self.today
+        self.assertEqual(brief.span("what did I do yesterday?", d)[:2], (d - timedelta(days=1),) * 2)
+        self.assertEqual(brief.span("standup for today", d)[2], "today and yesterday")
+        self.assertEqual(brief.span("summarize my week", d)[2], "the last 7 days")
+        self.assertEqual(brief.span("last 30 days please", d)[0], d - timedelta(days=29))
+        self.assertEqual(brief.span("how is the VPC move going", d)[2], "the last 14 days")
+        first, last, _ = brief.span("what about last week", d)
+        self.assertEqual((first.weekday(), (last - first).days), (0, 6))
+
+    def test_pack_has_summaries_not_transcripts_and_masks_secrets(self):
+        pk = brief.pack(self.cfg, self.snap, "what did I do today", self.today)
+        self.assertIn("s:11111111", pk["text"])
+        self.assertIn("Book the maintenance window", pk["text"])
+        self.assertIn(f"t:{self.tid}", pk["text"])
+        self.assertNotIn("sk-abcdefghijklmnopqrstuvwx", pk["text"])
+        self.assertIn("[secret]", pk["text"])
+        self.assertEqual(pk["sessions"], {"11111111": SID})
+        old = brief.pack(self.cfg, self.snap, "what did I do yesterday", self.today + timedelta(days=5))
+        self.assertEqual(old["sessions"], {})
+        self.assertIn("(no sessions in this range)", old["text"])
+
+    def test_ask_keeps_known_citations_and_safe_actions(self):
+        reply = {"answer": f"Booked? Not yet [t:{self.tid}] [t:nope] [s:11111111abc] .",
+                 "actions": [{"type": "done_task", "id": f"t:{self.tid}"}, {"type": "done_task", "id": "nope"},
+                             {"type": "add_task", "text": "Email the vendor", "project": "demo"},
+                             {"type": "delete_everything"}]}
+        seen = []
+        e = brief.ask(self.cfg, self.snap, "  what is open?  ", run=lambda p: seen.append(p) or reply, today=self.today)
+        self.assertEqual(e["a"], f"Booked? Not yet [t:{self.tid}] [s:11111111].")
+        self.assertEqual(e["actions"], [{"type": "done_task", "id": self.tid},
+                                        {"type": "add_task", "text": "Email the vendor", "project": "work/demo"}])
+        self.assertTrue(seen[0].endswith("## Question\nwhat is open?"))
+        brief.ask(self.cfg, self.snap, "and blocked?", run=lambda p: seen.append(p) or {"answer": "Nothing.", "actions": []},
+                  today=self.today)
+        self.assertIn("Q: what is open?", seen[1])  # earlier exchanges go along for follow-ups
+        self.assertEqual(len(brief.load_chats(self.cfg)), 2)
+        self.assertEqual(oct(os.stat(self.cfg.data / "chats.json").st_mode & 0o777), "0o600")
+        with self.assertRaises(RuntimeError):
+            brief.ask(self.cfg, self.snap, "x", run=lambda p: {"answer": " ", "actions": []}, today=self.today)
+        with self.assertRaises(ValueError):
+            brief.ask(self.cfg, self.snap, "x" * 2001, run=lambda p: reply)

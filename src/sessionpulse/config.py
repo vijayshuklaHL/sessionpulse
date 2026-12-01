@@ -51,6 +51,10 @@ class Config:
     call_me: str = ""                 # the name the dashboard's briefing greets you by
     voice_model: str = ""             # a Piper voice (.onnx) for the briefing; empty: the system voice
     piper_command: str = ""           # path to `piper`, if it isn't on PATH or in ~/.local/share/piper-venv
+    # Brief: ask Claude about your sessions and tasks. Off by default: it runs `claude -p` (your usage)
+    # with summaries of your sessions, never transcripts.
+    brief_chat: bool = False
+    brief_model: str = "sonnet"
 
     @property
     def claude(self) -> Path:

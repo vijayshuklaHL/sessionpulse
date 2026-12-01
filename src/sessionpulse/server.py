@@ -21,7 +21,7 @@ from importlib import resources
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, config, followups, reader, todos
+from . import __version__, brief, config, followups, reader, todos
 
 COOKIE = "sessionpulse"
 
@@ -173,7 +173,11 @@ def make_handler(cfg: config.Config, tok: str):
                 data["version"] = __version__
                 data["call_me"] = cfg.call_me
                 data["speech"] = can_speak(cfg)
+                data["brief_chat"] = {"enabled": cfg.brief_chat, "model": cfg.brief_model,
+                                      "suggestions": brief.SUGGESTIONS}
                 return self.send(200, json.dumps(data).encode(), "application/json")
+            if url.path == "/api/chats":
+                return self.send(200, json.dumps(brief.load_chats(cfg)).encode(), "application/json")
             if url.path == "/api/excerpt":
                 return self.excerpt(parse_qs(url.query))
             if url.path == "/api/export":
@@ -226,7 +230,7 @@ def make_handler(cfg: config.Config, tok: str):
             if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
                 return self.send(415, b"expected application/json", "text/plain")
             path = urlparse(self.path).path
-            if path not in ("/api/todos", "/api/speak"):
+            if path not in ("/api/todos", "/api/speak", "/api/ask"):
                 return self.send(404, b"not found", "text/plain")
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -236,6 +240,8 @@ def make_handler(cfg: config.Config, tok: str):
                 return self.send(413, b"bad length", "text/plain")
             if path == "/api/speak":
                 return self.speak(self.rfile.read(n))
+            if path == "/api/ask":
+                return self.ask(self.rfile.read(n))
             try:
                 items = todos.apply(cfg, json.loads(self.rfile.read(n)))
             except ValueError as exc:
@@ -258,6 +264,32 @@ def make_handler(cfg: config.Config, tok: str):
                 return self.send(400, b'{"error": "text: 1 to 600 characters"}', "application/json")
             speak(cfg, " ".join(text.split()))
             return self.send(200, b"{}", "application/json")
+
+        def ask(self, raw):
+            """{"question": "..."} answers from your sessions and to-dos (one `claude -p` call);
+            {"clear": true} forgets the conversation."""
+            try:
+                body = json.loads(raw)
+            except ValueError:
+                body = None
+            if not isinstance(body, dict):
+                return self.send(400, b'{"error": "expected an object"}', "application/json")
+            if body.get("clear"):
+                brief.clear_chats(cfg)
+                return self.send(200, b"[]", "application/json")
+            if not cfg.brief_chat:
+                return self.send(403, b'{"error": "Brief chat is off: set brief_chat = true in config.toml"}',
+                                 "application/json")
+            with reader.lock:
+                snap = reader.snapshot(cfg)
+            try:
+                entry = brief.ask(cfg, snap, body.get("question"))
+            except ValueError as exc:
+                return self.send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
+            except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+                code = 409 if "already answering" in str(exc) else 502
+                return self.send(code, json.dumps({"error": str(exc)[:400]}).encode(), "application/json")
+            return self.send(200, json.dumps(entry).encode(), "application/json")
 
     return Handler
 

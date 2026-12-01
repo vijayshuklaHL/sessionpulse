@@ -276,7 +276,7 @@ def claude_bin(cfg):
 NESTED_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")
 
 
-def ask_claude(cfg, prompt, system=SYSTEM, schema=SCHEMA, usage=None):
+def ask_claude(cfg, prompt, system=SYSTEM, schema=SCHEMA, usage=None, model=None):
     """Run `claude -p` and return its structured output. What the call used is added to the daily
     totals and, if given, to the `usage` dict."""
     exe = claude_bin(cfg)
@@ -284,7 +284,7 @@ def ask_claude(cfg, prompt, system=SYSTEM, schema=SCHEMA, usage=None):
         raise RuntimeError("the `claude` command was not found; set claude_command in config.toml")
     work = cfg.data / "followups-cwd"
     work.mkdir(parents=True, exist_ok=True)
-    cmd = [exe, "-p", "--model", cfg.followups_model, "--no-session-persistence", "--tools", "",
+    cmd = [exe, "-p", "--model", model or cfg.followups_model, "--no-session-persistence", "--tools", "",
            "--settings", json.dumps({"disableAllHooks": True}), "--system-prompt", system,
            "--output-format", "json", "--json-schema", json.dumps(schema)]
     # Started from a terminal inside Claude Code, the tray inherits CLAUDECODE, and claude refuses to run

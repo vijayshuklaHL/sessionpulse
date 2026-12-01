@@ -56,6 +56,7 @@ It reads the files Claude Code already writes under `~/.claude`. **Nothing leave
 ## Features
 
 - **Brief me:** a short spoken briefing of what's running, what needs you, what got done today and whether the setup is healthy, read by an on-device voice (nothing is sent anywhere). **Ctrl+K** opens a command bar to jump to any session or task or run an action; `J`/`K`/`D`/`O` work through Needs you.
+- **Brief (optional):** ask about your own work in plain words: "write my standup", "what's blocked?", "where did my time go this week?", "what should I do first tomorrow?". Claude answers from summaries of your sessions, your to-dos and your hours, with links to the sessions and tasks it used, and suggests to-dos you can add with one click.
 - **Brain:** a live map of how Claude works: the tools, subagents, skills and MCP servers it calls, with a pulse for every call as it happens and a feed of the latest calls.
 - **Needs you:** the Overview opens with what is waiting on you: open decisions, things you've waited on for more than 3 days, blockers named in each project's latest session summary, and new follow-ups to review.
 - **Pick up where you left off:** a summary of each session (goal, done, open, blocked on, next step), on its own page with the resume command and the tasks it left.
@@ -189,7 +190,15 @@ followups_review = true # new follow-ups wait in Detected until you accept them
 claude_command = ""      # path to `claude` if it isn't on PATH
 call_me = ""             # the name the briefing greets you by
 voice_model = ""         # a Piper voice (.onnx) for the briefing, e.g. "~/.local/share/piper-voices/en_GB-alba-medium.onnx"
+brief_chat = false       # true: the Brief page answers questions about your work with Claude
+brief_model = "sonnet"   # or "haiku": faster, lighter on usage
 ```
+
+### Brief
+
+Off by default, because it uses Claude. When on, each question on the **Brief** page is one `claude -p` call (Sonnet by default) with every tool turned off, so it can only read what Session Pulse gives it: for the range the question asks about (today, this week, last 30 days, two weeks if it doesn't say), each session's project, times, first and last prompt, tool counts and its follow-up summary, plus your to-dos and hours per day. Transcripts are never sent, and API keys, tokens and passwords are masked first. A question costs roughly 10k tokens.
+
+Answers link to the sessions and tasks they used (ids Claude makes up are dropped). Suggested changes (add a to-do, mark one done) are buttons; nothing changes until you click. The conversation is kept in `~/.local/share/sessionpulse/chats.json` (readable only by you); **Clear the conversation** empties it. In the command bar, anything you type can be sent as a question.
 
 ### Follow-ups
 

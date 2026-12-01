@@ -589,6 +589,41 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
 .thoughts .x b { font-weight: 600; color: var(--text-primary); } .thoughts .mono { font-family: var(--mono); font-size: 11.5px; }
 .thoughts .x .sub { margin-left: 4px; }
 @media (max-width: 1100px) { .brain-cols { grid-template-columns: minmax(0, 1fr); } }
+.ask-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 1.15fr); align-items: start; }
+.ask-main { display: flex; flex-direction: column; min-height: calc(100vh - 150px); }
+.ask-side { display: grid; gap: 20px; position: sticky; top: 16px; }
+.ask-log { flex: 1; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; max-height: calc(100vh - 290px); padding: 4px 2px 12px; }
+.ask-q { align-self: flex-end; max-width: 78%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px 14px 4px 14px; padding: 9px 14px; white-space: pre-wrap; }
+.ask-a { max-width: 92%; line-height: 1.6; color: var(--text-primary); }
+.ask-a p { margin: 0 0 8px; } .ask-a ul { margin: 0 0 8px; padding-left: 20px; } .ask-a li { margin: 2px 0; }
+.ask-a .who { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.ask-a .who .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.ask-a .meta { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.ask-a .meta button { font: inherit; background: none; border: 0; color: var(--text-secondary); cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.cite { display: inline-flex; align-items: center; gap: 4px; font: 500 11.5px var(--mono, ui-monospace, monospace); padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-secondary); text-decoration: none; vertical-align: 1px; white-space: nowrap; }
+.cite:hover { color: var(--text-primary); border-color: var(--accent); }
+.ask-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ask-acts .b2 { font-size: 12.5px; padding: 5px 12px; } .ask-acts .b2[disabled] { opacity: .55; cursor: default; }
+.ask-err { color: var(--danger, #FF667A); font-size: 13px; }
+.ask-think { color: var(--text-muted); font-size: 13px; display: flex; gap: 8px; align-items: center; }
+.ask-think i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: askp 1.2s infinite ease-in-out; }
+.ask-think i:nth-child(2) { animation-delay: .2s; } .ask-think i:nth-child(3) { animation-delay: .4s; }
+@keyframes askp { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ask-think i { animation: none; } }
+.ask-form { display: flex; gap: 10px; align-items: flex-end; border-top: 1px solid var(--border); padding-top: 14px; margin-top: 6px; }
+.ask-form textarea { flex: 1; resize: none; font: inherit; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-height: 44px; max-height: 180px; }
+.ask-form textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ask-form .b1 { height: 44px; padding: 0 20px; }
+.ask-sugs { display: flex; flex-direction: column; gap: 8px; }
+.ask-sugs button { font: inherit; font-size: 13px; text-align: left; color: var(--text-secondary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; cursor: pointer; }
+.ask-sugs button:hover { color: var(--text-primary); border-color: var(--accent); }
+.ask-how { line-height: 1.55; margin: 0 0 12px; }
+.ask-off { max-width: 620px; line-height: 1.6; } .ask-off pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+.ask-empty { margin: auto 0; text-align: center; color: var(--text-muted); padding: 40px 12px; }
+.ask-empty b { display: block; color: var(--text-primary); font-size: 17px; margin-bottom: 6px; }
+@media (max-width: 1100px) { .ask-cols { grid-template-columns: minmax(0, 1fr); } .ask-side { position: static; } .ask-main { min-height: 60vh; } }
+@media (max-width: 700px) { .ask-log { max-height: none; overflow: visible; } .ask-q { max-width: 90%; } .ask-a { max-width: 100%; } }
 </style>
 </head>
 <body>
@@ -605,6 +640,7 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
     <a href="#/sessions" data-nav="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>Sessions<span class="badge cyan" id="nb-live" title="Running now"></span></a>
     <a href="#/tasks" data-nav="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Tasks<span class="badge grey" id="board-badge" title="Open"></span></a>
     <a href="#/brain" data-nav="brain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M10 10.5 6.3 7M14 10.5 17.7 7M10 13.5 6.3 17M14 13.5 17.7 17"/></svg>Brain<span class="badge cyan" id="nb-brain" title="Tool calls in the last minute"></span></a>
+    <a href="#/brief" data-nav="brief"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 14h4.5"/></svg>Brief</a>
     <a href="#/analytics" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</a>
     <a href="#/settings" data-nav="settings" class="opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</a>
   </div>
@@ -700,6 +736,21 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
   </div>
   <div class="board" id="board"></div>
 </div>
+</section>
+
+<section class="view" id="v-brief" hidden>
+  <div class="cols ask-cols">
+    <section class="panel ask-main"><div class="ph"><h2>Ask about your work</h2><span class="aside" id="ask-note"></span></div>
+      <div class="ask-log" id="ask-log" aria-live="polite"></div>
+      <form class="ask-form" id="ask-form"><textarea id="ask-q" rows="2" maxlength="2000" placeholder="Ask anything about your sessions, tasks and time. Enter to send, Shift+Enter for a new line" aria-label="Your question"></textarea>
+        <button class="b1" id="ask-go" type="submit">Ask</button></form></section>
+    <aside class="ask-side">
+      <section class="panel"><div class="ph"><h2>Try asking</h2></div><div class="ask-sugs" id="ask-sugs"></div></section>
+      <section class="panel"><div class="ph"><h2>How it answers</h2></div>
+        <p class="sub ask-how">Each question is one <code>claude -p</code> call on your Claude plan, with every tool turned off. Claude sees summaries only: the sessions in the range you ask about (project, times, what you asked, tools used, the follow-up summary), your to-dos and hours per day. Transcripts are never sent, and secrets are masked first. Links in an answer go to the sessions and tasks it used; suggested changes wait for your click.</p>
+        <button class="b2 sm" id="ask-clear" type="button">Clear the conversation</button></section>
+    </aside>
+  </div>
 </section>
 
 <section class="view" id="v-brain" hidden>
@@ -1439,7 +1490,7 @@ function renderBoard() {
 
 // ---------- pages: #/ (overview), #/sessions, #/session/<id>, #/tasks[/board], #/analytics, #/settings ----------
 let VIEW = "overview", SID = null, TASKMODE = "list";
-const TITLES = {overview: "Overview", sessions: "Sessions", session: "Session", tasks: "Tasks", brain: "Brain", analytics: "Analytics", settings: "Settings"};
+const TITLES = {overview: "Overview", sessions: "Sessions", session: "Session", tasks: "Tasks", brain: "Brain", brief: "Brief", analytics: "Analytics", settings: "Settings"};
 function route() {
   if (location.hash === "#board") { history.replaceState(null, "", "#/tasks/board"); }
   const [, v = "", arg = ""] = location.hash.match(/^#\/?([a-z]*)\/?(.*)$/) || [];
@@ -1453,7 +1504,8 @@ function route() {
   document.querySelectorAll(".nav a").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("#page-title").textContent = TITLES[VIEW];
   document.title = VIEW === "overview" ? "Session Pulse" : `${TITLES[VIEW]} · Session Pulse`;
-  $("#range").hidden = VIEW === "session" || VIEW === "settings" || VIEW === "overview";
+  $("#range").hidden = VIEW === "session" || VIEW === "settings" || VIEW === "overview" || VIEW === "brief";
+  if (VIEW === "brief") askOpen();
   if (VIEW === "brain") brainStart(); else brainStop();
   $("#tasks-list").hidden = TASKMODE !== "list"; $("#boardview").hidden = VIEW !== "tasks" || TASKMODE !== "board";
   document.querySelectorAll("#tasks-mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === TASKMODE));
@@ -1672,7 +1724,7 @@ function commands(q) {
   const detected = (DATA.todos || []).filter(i => isOpen(i) && i.status === "detected");
   if (detected.length) add("Do", `Accept all new follow-ups (${detected.length})`, "keep them on your list", () => todoOp({op: "accept", ids: detected.map(i => i.id)}));
   for (const [h, l] of [["#/", "Overview"], ["#/sessions", "Sessions"], ["#/tasks/list", "Tasks: list"], ["#/tasks/board", "Tasks: board"],
-                        ["#/tasks/review", "Review new follow-ups"], ["#/analytics", "Analytics"], ["#/settings", "Settings"]]) add("Go to", l, "", go(h));
+                        ["#/tasks/review", "Review new follow-ups"], ["#/brief", "Brief: ask about your work"], ["#/analytics", "Analytics"], ["#/settings", "Settings"]]) add("Go to", l, "", go(h));
   for (const t of ["dark", "light", "jarvis"]) add("Theme", `Theme: ${t}`, t === "jarvis" ? "holographic HUD" : "", () => setTheme(t));
   for (const x of needsItems().filter(x => !x.review)) {
     if (x.i) add("Needs you", `Done: ${x.i.text}`, shortP(x.i.project), () => todoOp({op: "done", id: x.i.id}));
@@ -1683,7 +1735,10 @@ function commands(q) {
   for (const s of sessions.slice(0, qs.length ? 300 : 3)) add("Copy", `Copy resume: ${shortP(s.project)}`, goalOf(s), () => navigator.clipboard?.writeText(resumeOf(s)));
   if (qs.length) for (const i of (DATA.todos || []).filter(isOpen)) add("Tasks", i.text, shortP(i.project), i.session ? () => openWhy(i.id) : go("#/tasks/list"));
   const hit = o => qs.every(w => (o.label + " " + o.sub + " " + o.group).toLowerCase().includes(w));
-  return out.filter(hit).slice(0, 14);
+  const found = out.filter(hit).slice(0, 13);
+  if (q.trim().length > 3 && DATA.brief_chat?.enabled)  // anything typed can go to the Brief as a question
+    found.push({group: "Ask", label: `Ask Claude: ${q.trim()}`, sub: "answers from your sessions and tasks", run: () => { location.hash = "#/brief"; askSend(q); }});
+  return found;
 }
 function renderCmdk() {
   CMD_ITEMS = commands($("#cmdk-q").value); CMD_SEL = Math.min(CMD_SEL, Math.max(0, CMD_ITEMS.length - 1));
@@ -1944,6 +1999,99 @@ $("#brain").addEventListener("wheel", ev => {  // zoom towards the pointer
 }, {passive: false});
 $("#brain").addEventListener("dblclick", () => { BR.fit = true; brainFit(); if (!BR.raf) brainStart(); });
 
+// ---------- Brief: ask Claude about your work (#/brief) ----------
+let CHATS = null, ASKING = null, ASK_ERR = "";
+async function askOpen() {
+  if (CHATS !== null) return;
+  try { const r = await fetch("/api/chats", {cache: "no-store"}); CHATS = r.ok ? await r.json() : []; } catch { CHATS = []; }
+  renderAsk(true);
+}
+function askMd(text, refs) {  // the answer's small markdown: paragraphs, "- " bullets, **bold**, and [s:…] / [t:…] links
+  const sess = id8 => DATA.sessions.find(s => s.id.startsWith(id8)), task = id => (DATA.todos || []).find(t => t.id === id);
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[(s|t):([A-Za-z0-9]{2,12})\]/g, (m, k, id) => {
+    if (k === "s") { const s = sess(id), full = refs?.sessions?.[id] || s?.id; if (!full) return "";
+      return `<a class="cite" href="#/session/${esc(full)}" title="${esc(s ? goalOf(s) : "a session")}">${esc(s ? shortP(s.project) : "session")} · ${esc(s ? fmtD(s.start) : id)}</a>`; }
+    const t = task(id); return `<a class="cite" href="#/tasks" title="${esc(t?.text || "a to-do")}">${t?.done_at ? "✓ " : ""}${esc((t?.text || "to-do").slice(0, 34))}${(t?.text || "").length > 34 ? "…" : ""}</a>`; });
+  let html = "", list = false;
+  for (const line of String(text).split("\n")) {
+    const li = line.match(/^\s*[-*•]\s+(.*)$/);
+    if (li) { if (!list) { html += "<ul>"; list = true; } html += `<li>${inline(li[1])}</li>`; continue; }
+    if (list) { html += "</ul>"; list = false; }
+    if (line.trim()) html += `<p>${inline(line.replace(/^#+\s*/, ""))}</p>`;
+  }
+  return html + (list ? "</ul>" : "");
+}
+function askActs(c, k) {
+  return (c.actions || []).map((a, j) => {
+    const done = c.applied?.includes(j);
+    if (a.type === "add_task") return `<button class="b2" data-act="${k}:${j}" ${done ? "disabled" : ""}>${done ? "Added: " : "Add to-do: "}${esc(a.text.slice(0, 70))}${a.project ? ` <span class="sub">${esc(shortP(a.project))}</span>` : ""}</button>`;
+    const t = (DATA.todos || []).find(x => x.id === a.id); if (!t) return "";
+    return `<button class="b2" data-act="${k}:${j}" ${done || t.done_at ? "disabled" : ""}>${done || t.done_at ? "Done: " : "Mark done: "}${esc(t.text.slice(0, 70))}</button>`;
+  }).join("");
+}
+function renderAsk(scroll) {
+  const B = DATA.brief_chat || {}, log = $("#ask-log");
+  $("#ask-note").textContent = B.enabled ? `Claude ${B.model || ""} · answers from your Session Pulse data` : "off";
+  $("#ask-sugs").innerHTML = (B.suggestions || []).map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("");
+  $("#ask-form").hidden = !B.enabled; $("#ask-clear").hidden = !CHATS?.length;
+  if (!B.enabled) {
+    log.innerHTML = `<div class="ask-off"><p><b>Brief chat is off.</b> It answers questions about your sessions, tasks and time with Claude, using your Claude plan (one <code>claude -p</code> call per question, no tools). Claude sees summaries of your sessions, never transcripts.</p>
+      <p>To turn it on, add this to <code>~/.config/sessionpulse/config.toml</code> and restart Session Pulse:</p><pre>brief_chat = true
+brief_model = "sonnet"   # or "haiku": faster, lighter on usage</pre></div>`; return; }
+  if (CHATS === null) { log.innerHTML = `<div class="ask-think"><i></i><i></i><i></i> Loading</div>`; return; }
+  const you = DATA.call_me ? esc(DATA.call_me) : "you";
+  let html = CHATS.map((c, k) => `<div class="ask-q">${esc(c.q)}</div><div class="ask-a"><div class="who"><span class="dot"></span>Session Pulse</div>${askMd(c.a, c.refs)}
+    ${c.actions?.length ? `<div class="ask-acts">${askActs(c, k)}</div>` : ""}
+    <div class="meta"><span>${esc(c.range || "")}</span><span>${c.used ? `${c.used.sessions} sessions · ${c.used.tasks} tasks looked at` : ""}</span><span>${c.tokens ? `${fmtTok(c.tokens)} tokens` : ""}${c.ms ? ` · ${(c.ms / 1000).toFixed(1)} s` : ""}</span>
+    <button type="button" data-copy-a="${k}">Copy</button>${DATA.speech || "speechSynthesis" in window ? `<button type="button" data-say="${k}">Read aloud</button>` : ""}</div></div>`).join("");
+  if (ASKING) html += `<div class="ask-q">${esc(ASKING)}</div><div class="ask-think"><i></i><i></i><i></i> Reading your sessions and tasks</div>`;
+  if (ASK_ERR) html += `<div class="ask-err">${esc(ASK_ERR)}</div>`;
+  if (!html) html = `<div class="ask-empty"><b>What would you like to know, ${you}?</b>Ask about what got done, what's blocked, where your time went, or what to do next. Or pick a question on the right.</div>`;
+  const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  if (log.dataset.sig !== html.length + ":" + CHATS.length) { log.innerHTML = html; log.dataset.sig = html.length + ":" + CHATS.length; if (scroll || atEnd) log.scrollTop = log.scrollHeight; }
+}
+const fmtTok = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n);
+async function askSend(q) {
+  q = q.trim(); if (!q || ASKING) return;
+  ASKING = q; ASK_ERR = ""; $("#ask-q").value = ""; $("#ask-go").disabled = true; renderAsk(true);
+  try {
+    const r = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: q})});
+    if (r.status === 403 && !r.headers.get("Content-Type")?.includes("json")) { location.reload(); return; }
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.error || r.statusText);
+    (CHATS ||= []).push(body);
+  } catch (e) { ASK_ERR = "Couldn't answer: " + e.message; $("#ask-q").value = q; }
+  ASKING = null; $("#ask-go").disabled = false; renderAsk(true); $("#ask-q").focus();
+}
+const plainOf = t => String(t).replace(/\[(s|t):[A-Za-z0-9]+\]/g, "").replace(/\*\*/g, "").replace(/^\s*[-*•]\s+/gm, "").replace(/[ \t]+([.,;:])/g, "$1");
+async function sayText(text) {
+  hushAll();
+  const parts = plainOf(text).split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(Boolean), run = ++SPEAK_RUN;
+  const v = "speechSynthesis" in window ? pickVoice() : null;
+  if (v || !DATA.speech) { if (!("speechSynthesis" in window)) return;
+    for (const p of parts) { const u = new SpeechSynthesisUtterance(p); if (v) u.voice = v; speechSynthesis.speak(u); } return; }
+  for (const p of parts) { if (run !== SPEAK_RUN) break;
+    try { await fetch("/api/speak", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: p.slice(0, 600)})}); } catch { break; } }
+}
+$("#ask-form").addEventListener("submit", ev => { ev.preventDefault(); askSend($("#ask-q").value); });
+$("#ask-q").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); askSend($("#ask-q").value); } });
+$("#ask-q").addEventListener("input", ev => { const t = ev.target; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 180) + "px"; });
+$("#ask-sugs").addEventListener("click", ev => { const b = ev.target.closest("[data-q]"); if (b) askSend(b.dataset.q); });
+$("#ask-clear").addEventListener("click", async () => {
+  await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: '{"clear": true}'}).catch(() => {});
+  CHATS = []; ASK_ERR = ""; renderAsk(true); });
+$("#ask-log").addEventListener("click", async ev => {
+  const cp = ev.target.closest("[data-copy-a]"), say = ev.target.closest("[data-say]"), act = ev.target.closest("[data-act]");
+  if (cp) { navigator.clipboard?.writeText(plainOf(CHATS[+cp.dataset.copyA].a)); cp.textContent = "Copied"; }
+  if (say) sayText(CHATS[+say.dataset.say].a);
+  if (act && !act.disabled) {
+    const [k, j] = act.dataset.act.split(":").map(Number), c = CHATS[k], a = c.actions[j];
+    act.disabled = true;
+    const ok = await todoOp(a.type === "add_task" ? {op: "add", text: a.text, project: a.project || ""} : {op: "done", id: a.id});
+    if (ok) { (c.applied ||= []).push(j); } else act.disabled = false;
+    $("#ask-log").dataset.sig = ""; renderAsk(); }
+});
+
 // ---------- wiring ----------
 function render() {
   if (!DATA) return;
@@ -1956,6 +2104,7 @@ function render() {
   else if (VIEW === "session") renderSession(SID);
   else if (VIEW === "tasks") TASKMODE === "board" ? renderBoard() : renderTodos();
   else if (VIEW === "brain") renderBrain();
+  else if (VIEW === "brief") renderAsk();
   else if (VIEW === "analytics") { renderKpis(sessions); renderHeat(); renderLast30(); renderUsage(); renderHours(); renderProjects(sessions); renderEvents(); renderLearn(); }
   else if (VIEW === "settings") renderSettings();
 }
