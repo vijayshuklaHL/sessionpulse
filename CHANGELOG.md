@@ -7,7 +7,7 @@ Session continuity, and a new dashboard to see it.
 **Dashboard**
 
 - A new layout, built from the design in `design/`: a sidebar with Overview, Sessions, Tasks, Analytics and Settings, each at its own address (`#/sessions`, `#/session/<id>`, `#/tasks/board`, …; the old `#board` link still works). Dark by default, light from the Theme button; a bottom tab bar on phones. Checked at nine screen sizes from 360 to 1920 px wide.
-- **Needs you** opens the Overview: open decisions, things you're waiting on for more than 3 days, blockers named in the latest session summary of each project, and new follow-ups to review, newest first, each with its quote and a Done, Open session or Review button. Beside it the live sessions with today's working / idle / ended bar, then **Pick up where you left off** (summaries of sessions that ended, with Copy resume) and an **Activity** feed.
+- **Needs you** opens the Overview: open decisions, things you're waiting on for more than 3 days, blockers named in the latest session summary of each project, and new follow-ups to review, newest first, as compact rows with their quote and a Done, Open or Review button, filtered by type with chips (Review, Decide, Blocked, Waiting). Beside it the live sessions with today's working / idle / ended bar, then **Pick up where you left off** (summaries of sessions that ended, with Copy resume) and an **Activity** feed.
 - **A page for every session:** its summary as a handoff, the resume command, the tasks it left or closed, token use and details. Session rows open it; search also matches the session's goal.
 - **Analytics:** a 26-week activity heatmap and a last-30-days panel (peak day, total, longest streak) above the existing charts.
 

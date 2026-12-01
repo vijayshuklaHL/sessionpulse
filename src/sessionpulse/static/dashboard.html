@@ -353,14 +353,25 @@ a:hover { text-decoration: underline; }
 .tagk.decide { background: var(--crit-bg); color: var(--crit); } .tagk.blocked { background: var(--crit-bg); color: var(--crit); }
 .tagk.wait { background: color-mix(in srgb, var(--series-7) 18%, transparent); color: var(--series-7); }
 .tagk.review { background: var(--busy-bg); color: var(--busy); } .tagk.outside { background: var(--warn-bg); color: var(--warn); }
-.needs { list-style: none; margin: 0; padding: 0; }
-.need { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 6px 16px; padding: 14px 0; border-top: 1px solid var(--grid); }
-.need:first-child { border-top: 0; padding-top: 4px; }
-.need .t { font-weight: 600; font-size: 14px; }
-.need .m { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
-.need blockquote { margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--border); background: var(--bg); border-radius: 8px;
-  color: var(--text-secondary); font-size: 12.5px; }
-.need .acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 132px; }
+.needs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.need { --c: var(--other); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center;
+  padding: 11px 14px 11px 16px; border-radius: 10px; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--c); }
+.need:hover { background: color-mix(in srgb, var(--surface-2) 80%, var(--c)); }
+.n-decide { --c: var(--crit); } .n-blocked { --c: var(--warn); } .n-wait { --c: var(--series-7); } .n-review { --c: var(--live); }
+.need .nt { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.need .nt .tagk { flex: none; font-size: 10.5px; padding: 1px 7px; }
+.need .t { font-weight: 600; font-size: 13.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.need .m { color: var(--text-muted); font-size: 12px; margin-top: 3px; }
+.need .q { display: block; margin-top: 5px; padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--c) 60%, transparent);
+  color: var(--text-secondary); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.need .acts { display: flex; gap: 6px; align-items: center; }
+.need .acts .b1, .need .acts .b2 { min-width: 64px; }
+.tagk.blocked { background: var(--warn-bg); color: var(--warn); }
+.nfilt { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.nfilt button { font: inherit; font-size: 12px; border: 1px solid var(--border); background: none; color: var(--text-secondary);
+  border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.nfilt button b { font-weight: 600; margin-left: 4px; color: var(--text-primary); }
+.nfilt button[aria-pressed="true"] { background: var(--surface-2); color: var(--text-primary); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 .b1, .b2 { font: inherit; font-weight: 500; border-radius: 9px; padding: 7px 14px; cursor: pointer; text-align: center; text-decoration: none; }
 .b1 { background: var(--accent); color: var(--accent-on); border: 0; }
 .b2 { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
@@ -435,7 +446,9 @@ a:hover { text-decoration: underline; }
 .k-detected, .k-review { --c: var(--live); }
 .wrap { max-width: none; margin: 0; padding: 0; }
 .board-bar, .toolbar { margin-bottom: 14px; }
-@media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr); }
+  #v-overview .cols > .view { display: contents; }  /* one column: what needs you, then what's running */
+  .o1 { order: 1; } .o2 { order: 2; } .o3 { order: 3; } .o4 { order: 4; } }
 @media (max-width: 760px) {
   .app { display: block; }
   .side { position: fixed; z-index: 40; bottom: 0; top: auto; left: 0; right: 0; height: auto; flex-direction: row; padding: 6px 4px;
@@ -448,7 +461,7 @@ a:hover { text-decoration: underline; }
   .main { padding: 16px 16px 90px; }
   .page-head h1 { font-size: 22px; }
   .need { grid-template-columns: minmax(0, 1fr); }
-  .need .acts { flex-direction: row; min-width: 0; }
+  .nfilt { margin-left: 0; width: 100%; }
   .handoff { grid-template-columns: minmax(0, 1fr); }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .stat { padding: 12px 12px 10px; } .stat .v { font-size: 24px; } .stat svg { display: none; }
@@ -494,12 +507,14 @@ a:hover { text-decoration: underline; }
 <section class="view" id="v-overview">
   <div class="stats" id="ov-stats"></div>
   <div class="cols">
-    <section class="panel"><div class="ph"><h2>Needs you</h2><span class="badge amber" id="needs-n"></span><span class="aside">Decisions, old waits and blockers, newest first</span></div><ul class="needs" id="needs"></ul></section>
-    <section class="panel"><div class="ph"><h2>Live sessions</h2><span class="badge cyan" id="live-n"></span><a class="aside" href="#/sessions">All sessions</a></div><div id="live"></div><div class="health" id="health"></div></section>
-  </div>
-  <div class="cols">
-    <section class="panel"><div class="ph"><h2>Pick up where you left off</h2><span class="aside">From the summaries of sessions that ended</span></div><div id="handoffs"></div></section>
-    <section class="panel"><div class="ph"><h2>Activity</h2><span class="aside" id="act-note"></span></div><ul class="feed" id="activity"></ul></section>
+    <div class="view">
+    <section class="panel o1"><div class="ph"><h2>Needs you</h2><span class="badge amber" id="needs-n"></span><div class="nfilt" id="needs-filter" role="group" aria-label="Show"></div></div><ul class="needs" id="needs"></ul></section>
+    <section class="panel o3"><div class="ph"><h2>Pick up where you left off</h2><span class="aside">From the summaries of sessions that ended</span></div><div id="handoffs"></div></section>
+    </div>
+    <div class="view">
+    <section class="panel o2"><div class="ph"><h2>Live sessions</h2><span class="badge cyan" id="live-n"></span><a class="aside" href="#/sessions">All sessions</a></div><div id="live"></div><div class="health" id="health"></div></section>
+    <section class="panel o4"><div class="ph"><h2>Activity</h2><span class="aside" id="act-note"></span></div><ul class="feed" id="activity"></ul></section>
+    </div>
   </div>
 </section>
 
@@ -677,7 +692,7 @@ function renderKpis(sessions) {
 
 // ---------- live ----------
 // ---------- overview ----------
-const DAY = 86400e3, WAIT_DAYS = 3, NEEDS_SHOWN = 6;
+const DAY = 86400e3, WAIT_DAYS = 3, NEEDS_SHOWN = 8;
 const lastDays = n => { const out = [], d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - (n-1));
   for (let i = 0; i < n; i++) { out.push(dkey(d)); d.setDate(d.getDate()+1); } return out; };
 const spark = (vals, c) => { if (vals.length < 2 || !vals.some(v => v)) return "";
@@ -710,18 +725,22 @@ function needsItems() {
   return out;
 }
 const needsCount = ns => ns.reduce((a, n) => a + (n.review ? n.review.length : 1), 0);
+const NEED_TYPES = [["review", "Review"], ["decide", "Decide"], ["blocked", "Blocked"], ["wait", "Waiting"]];
+let NEEDF = "";
 function needRow(n) {
-  if (n.review) return `<li class="need"><span><span class="tagk review">Review</span></span><div><div class="t">${n.review.length} new follow-up${n.review.length > 1 ? "s" : ""} to review</div>
-    <div class="m">Accept the ones worth doing; "Not useful" teaches later reads what to skip.</div></div>
-    <div class="acts"><a class="b1" href="#/tasks/review">Review</a></div></li>`;
+  const row = (type, tag, title, meta, quote, acts) => `<li class="need n-${type}"><div style="min-width:0">
+      <div class="nt"><span class="tagk ${type}">${esc(tag)}</span><span class="t" title="${esc(title)}">${esc(title)}</span></div>
+      <div class="m">${meta}</div>${quote ? `<span class="q" title="${esc(quote)}">${esc(quote)}</span>` : ""}</div>
+    <div class="acts">${acts}</div></li>`;
+  if (n.review) return row("review", "Review", `${n.review.length} new follow-up${n.review.length > 1 ? "s" : ""} to review`,
+    "Accept the ones worth doing; Not useful teaches later reads what to skip", "", `<a class="b1 sm" href="#/tasks/review">Review</a>`);
   if (n.s) { const b = briefOf(n.s).brief;
-    return `<li class="need"><span><span class="tagk blocked">Blocked</span></span><div><div class="t">${esc(n.s.project)}: ${esc(b.goal || goalOf(n.s))}</div>
-      <div class="m">${isLive(n.s) ? "from the summary of a session that is still running" : `from the summary of a session that ended ${esc(ago(n.at))}`}</div><blockquote>${esc(b.blocked)}</blockquote></div>
-      <div class="acts"><a class="b1" href="#/session/${esc(n.s.id)}">Open session</a></div></li>`; }
-  const i = n.i, q = i.evidence?.quote || i.detail;
-  return `<li class="need"><span><span class="tagk ${n.tag}">${esc(n.label)}</span></span><div><div class="t">${esc(i.text)}</div>
-    <div class="m">${esc(i.project || "No project")} · ${esc(ago(n.at))}</div>${q ? `<blockquote>${i.evidence ? "“" + esc(q) + "”" : esc(q)}</blockquote>` : ""}</div>
-    <div class="acts"><button class="b1" data-done="${esc(i.id)}">Done</button>${i.session ? `<a class="b2" href="#/session/${esc(i.session)}">Open session</a>` : ""}</div></li>`;
+    return row("blocked", "Blocked", b.goal || goalOf(n.s),
+      `${esc(n.s.project)} · ${isLive(n.s) ? "session still running" : `session ended ${esc(ago(n.at))}`} · from its summary`,
+      b.blocked, `<a class="b2 sm" href="#/session/${esc(n.s.id)}">Open</a>`); }
+  const i = n.i, q = i.evidence?.quote ? `“${i.evidence.quote}”` : i.detail;
+  return row(n.tag, n.label, i.text, `${esc(i.project || "No project")} · ${esc(ago(n.at))}`, q,
+    `<button class="b1 sm" data-done="${esc(i.id)}" title="Mark it done">Done</button>${i.session ? `<a class="b2 sm" href="#/session/${esc(i.session)}" title="Open the session it came from">Open</a>` : ""}`);
 }
 function renderOverview(needs) {
   const items = DATA.todos || [], days = lastDays(14), live = DATA.sessions.filter(isLive), busy = live.filter(s => s.state === "busy").length;
@@ -741,8 +760,13 @@ function renderOverview(needs) {
   ];
   $("#ov-stats").innerHTML = tiles.map(([l, v, sub, c, sp]) => `<div class="stat" style="--c:${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${esc(sub)}</div>${sp}</div>`).join("");
   $("#needs-n").textContent = needsCount(needs) || "";
-  $("#needs").innerHTML = needs.slice(0, NEEDS_SHOWN).map(needRow).join("")
-    + (needs.length > NEEDS_SHOWN ? `<li><a class="more" href="#/tasks/board">${needs.length - NEEDS_SHOWN} more on the board →</a></li>` : "")
+  const counts = Object.fromEntries(NEED_TYPES.map(([t]) => [t, needs.filter(x => x.tag === t).reduce((a, x) => a + (x.review ? x.review.length : 1), 0)]));
+  if (NEEDF && !counts[NEEDF]) NEEDF = "";
+  $("#needs-filter").innerHTML = needs.length ? `<button data-nf="" aria-pressed="${!NEEDF}">All</button>` + NEED_TYPES.filter(([t]) => counts[t])
+    .map(([t, l]) => `<button data-nf="${t}" aria-pressed="${NEEDF === t}">${l}<b>${counts[t]}</b></button>`).join("") : "";
+  const shown = needs.filter(x => !NEEDF || x.tag === NEEDF);
+  $("#needs").innerHTML = shown.slice(0, NEEDS_SHOWN).map(needRow).join("")
+    + (shown.length > NEEDS_SHOWN ? `<li><a class="more" href="#/tasks/board">${shown.length - NEEDS_SHOWN} more on the board →</a></li>` : "")
     || `<li class="empty2">Nothing is waiting on you. Decisions, waits older than ${WAIT_DAYS} days and blockers from session summaries show up here.</li>`;
   renderLive(); renderHandoffs(); renderActivity();
 }
@@ -1280,6 +1304,7 @@ function route() {
 }
 addEventListener("hashchange", route);
 document.querySelectorAll("#tasks-mode button").forEach(b => b.addEventListener("click", () => { location.hash = "#/tasks/" + b.dataset.m; }));
+$("#needs-filter").addEventListener("click", ev => { const b = ev.target.closest("[data-nf]"); if (b) { NEEDF = b.dataset.nf; render(); } });
 for (const id of ["#v-overview", "#session-page"]) $(id).addEventListener("click", ev => {
   const cp = ev.target.closest(".copy");
   if (cp) { navigator.clipboard?.writeText(cp.dataset.copy); cp.textContent = "Copied"; }
