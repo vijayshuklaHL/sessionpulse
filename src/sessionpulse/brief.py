@@ -12,10 +12,11 @@ as buttons; nothing changes until you click one.
 import json
 import os
 import re
+import secrets
 import threading
 from datetime import date, datetime, timedelta
 
-from . import followups, todos
+from . import followups, goals, todos
 
 PACK_CHARS = 90_000     # about 25k tokens of context
 HISTORY = 4             # earlier questions and answers sent along, for follow-ups
@@ -27,19 +28,21 @@ SYSTEM = """You are the assistant inside Session Pulse, a local dashboard of a d
 sessions. Answer questions about their work: what got done, what is open or blocked, where time went, \
 what to do next, standups, weekly reviews and plans.
 
-Use only the data in the message. It lists sessions (with an id like s:1a2b3c4d), to-dos (t:<id>) and \
-hours per day. If the data doesn't show something, say so plainly; never invent work, numbers or dates. \
+Use only the data in the message. It lists sessions (with an id like s:1a2b3c4d), to-dos (t:<id>), \
+the developer's goals for the week (g:<id>) and hours per day. If the data doesn't show something, say so plainly; never invent work, numbers or dates. \
 Session summaries were written by a model from the transcript, so treat them as summaries, not quotes.
 
-Cite what you rely on inline as [s:1a2b3c4d] or [t:d003], using ids from the data only.
+Cite what you rely on inline as [s:1a2b3c4d], [t:d003] or [g:ab12cd34], using ids from the data only.
 
 Write for a busy developer: short, specific, plain English, no hype, no exclamation marks. Lead with the \
 answer. Use short paragraphs or "- " bullets and **bold** for a few key words; no headings, tables or code \
 fences unless asked. Dates as "Mon 30 Nov". Keep it under about 250 words unless asked for more.
 
-When the answer naturally suggests a change to the to-do list, add it to "actions" (at most 3): \
-{"type": "add_task", "text": ..., "project": ...} for a new to-do, or {"type": "done_task", "id": "<t: id \
-without the prefix>"} for one the data shows is finished. Otherwise leave "actions" empty."""
+When the answer naturally suggests a change, add it to "actions" (at most 3): {"type": "add_task", "text": ..., \
+"project": ...} for a new to-do, {"type": "done_task", "id": "<t: id without the prefix>"} for one the data \
+shows is finished, {"type": "add_goal", "text": ..., "project": ...} for a goal this week (only when asked \
+about goals or plans; short, outcome-shaped, reachable in a week), or {"type": "done_goal", "id": "<g: id \
+without the prefix>"} for a goal the data shows is met. Otherwise leave "actions" empty."""
 
 SCHEMA = {
     "type": "object",
@@ -47,7 +50,7 @@ SCHEMA = {
         "answer": {"type": "string"},
         "actions": {"type": "array", "maxItems": 3, "items": {
             "type": "object",
-            "properties": {"type": {"type": "string", "enum": ["add_task", "done_task"]},
+            "properties": {"type": {"type": "string", "enum": ["add_task", "done_task", "add_goal", "done_goal"]},
                            "text": {"type": "string"}, "project": {"type": "string"}, "id": {"type": "string"}},
             "required": ["type"]}},
     },
@@ -113,9 +116,10 @@ def _project(p):
     return (p or "").rsplit("/", 1)[-1] or "(no project)"
 
 
-def pack(cfg, snap, question, today=None):
-    """The text Claude sees, and what it holds: {"text", "sessions": {id8: id}, "tasks": {id}, "range"}."""
-    first, last, label = span(question, today)
+def pack(cfg, snap, question, today=None, rng=None):
+    """The text Claude sees, and what it holds: {"text", "sessions": {id8: id}, "tasks": {id}, "goals": {id},
+    "range"}. `rng` = (first, last, label) overrides the range read from the question."""
+    first, last, label = rng or span(question, today)
     today = today or date.today()
     briefs = followups.load_briefs(cfg)
     want = re.findall(r"[a-z0-9][a-z0-9._-]{2,}", question.lower())
@@ -171,7 +175,20 @@ def pack(cfg, snap, question, today=None):
             line += f" ({_short(i['detail'], 160)})"
         return line
 
-    tail = []
+    tail, goal_ids = [], set()
+    G = goals.current(cfg, today)
+    last_week = goals.week_of(today - timedelta(weeks=1))
+    for title, gs in ((f"Goals for this week ({G['week']}, from {G['start']})", G["goals"]),
+                      ("Last week's goals", [g for g in goals.load(cfg) if g.get("week") == last_week])):
+        if gs:
+            tail.append(f"\n## {title}")
+            for g in gs:
+                goal_ids.add(g["id"])
+                bits = [f"g:{g['id']}"] + ([_project(g["project"])] if g.get("project") else [])
+                bits.append("done " + _when(g["done_at"]) if g.get("done_at") else "not done yet")
+                tail.append(f"- [{' · '.join(bits)}] {_short(g['text'], 200)}")
+    if not G["goals"]:
+        tail.append("\n## Goals for this week\n(none set)")
     if open_:
         tail.append(f"\n## Open to-dos ({len(open_)})")
         tail += [task_line(i) for i in sorted(open_, key=lambda i: i.get("created") or "", reverse=True)[:80]]
@@ -215,7 +232,7 @@ def pack(cfg, snap, question, today=None):
         lines.append("(no sessions in this range)")
     text = "\n".join(out + lines + tail)
     projects = {_project(p): p for p in (x.get("project") for x in [*snap.get("sessions", []), *items]) if p}
-    return {"text": text, "sessions": used, "tasks": set(tasks), "range": label, "projects": projects,
+    return {"text": text, "sessions": used, "tasks": set(tasks), "goals": goal_ids, "range": label, "projects": projects,
             "first": first.isoformat(), "last": last.isoformat()}
 
 
@@ -245,22 +262,23 @@ def clear_chats(cfg):
         _save_chats(cfg, [])
 
 
-REF = re.compile(r"\[(s|t):([A-Za-z0-9]{2,12})\]")
+REF = re.compile(r"\[(s|t|g):([A-Za-z0-9]{2,12})\]")
 
 
 def clean_answer(answer, pk):
     """The answer with citations of unknown ids removed, and the ones it used."""
-    refs = {"sessions": {}, "tasks": []}
+    refs = {"sessions": {}, "tasks": [], "goals": []}
 
     def keep(m):
         kind, ident = m.group(1), m.group(2)
         if kind == "s" and ident[:8] in pk["sessions"]:
             refs["sessions"][ident[:8]] = pk["sessions"][ident[:8]]
             return f"[s:{ident[:8]}]"
-        if kind == "t" and ident in pk["tasks"]:
-            if ident not in refs["tasks"]:
-                refs["tasks"].append(ident)
-            return m.group(0)
+        for k, have, name in (("t", pk["tasks"], "tasks"), ("g", pk.get("goals", ()), "goals")):
+            if kind == k and ident in have:
+                if ident not in refs[name]:
+                    refs[name].append(ident)
+                return m.group(0)
         return ""
     text = REF.sub(keep, str(answer or ""))[:ANSWER_MAX].strip()
     return re.sub(r"[ \t]+([.,;:])", r"\1", re.sub(r"[ \t]{2,}", " ", text)), refs
@@ -277,6 +295,12 @@ def clean_actions(actions, pk):
                         "project": pk.get("projects", {}).get(_project(proj), proj) or None})
         elif a.get("type") == "done_task" and str(a.get("id", "")).removeprefix("t:") in pk["tasks"]:
             out.append({"type": "done_task", "id": str(a["id"]).removeprefix("t:")})
+        elif a.get("type") == "add_goal" and isinstance(a.get("text"), str) and a["text"].strip():
+            proj = _short(a.get("project"), 200)
+            out.append({"type": "add_goal", "text": _short(a["text"], goals.MAX_TEXT),
+                        "project": pk.get("projects", {}).get(_project(proj), proj) or None})
+        elif a.get("type") == "done_goal" and str(a.get("id", "")).removeprefix("g:") in pk.get("goals", ()):
+            out.append({"type": "done_goal", "id": str(a["id"]).removeprefix("g:")})
     return out[:3]
 
 
@@ -298,13 +322,11 @@ def ask(cfg, snap, question, run=None, today=None):
                 prompt.append(f"Q: {_short(h.get('q'), 400)}\nA: {_short(h.get('a'), 1200)}")
         prompt.append(f"\n## Question\n{todos.redact(question)}")
         usage = {}
-        call = run or (lambda p: followups.ask_claude(cfg, p, system=SYSTEM, schema=SCHEMA, usage=usage,
-                                                      model=cfg.brief_model))
-        out = call("\n".join(prompt))
+        out = (run or _claude(cfg, usage))("\n".join(prompt))
         answer, refs = clean_answer(out.get("answer"), pk)
         if not answer:
             raise RuntimeError("claude returned an empty answer")
-        entry = {"q": question, "a": answer, "at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        entry = {"id": secrets.token_hex(4), "q": question, "a": answer, "at": datetime.now().astimezone().isoformat(timespec="seconds"),
                  "refs": refs, "actions": clean_actions(out.get("actions"), pk), "range": pk["range"],
                  "used": {"sessions": len(pk["sessions"]), "tasks": len(pk["tasks"]), "chars": len(pk["text"])},
                  "model": cfg.brief_model,
@@ -317,3 +339,122 @@ def ask(cfg, snap, question, run=None, today=None):
         return entry
     finally:
         _busy.release()
+
+
+def _claude(cfg, usage):
+    return lambda p: followups.ask_claude(cfg, p, system=SYSTEM, schema=SCHEMA, usage=usage,
+                                          model=cfg.brief_model, ledger="brief")
+
+
+def mark_applied(cfg, where, ident, index):
+    """Remember that suggestion `index` of a chat answer (where="chat", ident = its id or time) or of a
+    digest (where="day"|"week", ident = its key) was used, so its button stays done after a reload."""
+    if not isinstance(index, int) or not 0 <= index < 3:
+        raise ValueError("index: 0 to 2")
+    with _file_lock:
+        if where == "chat":
+            items = load_chats(cfg)
+            hit = next((c for c in items if ident in (c.get("id"), c.get("at"))), None)
+        elif where in DIGESTS:
+            items = load_digests(cfg)
+            hit = next((d for d in items.get(where, []) if d.get("key") == ident), None)
+        else:
+            raise ValueError("where: chat, day or week")
+        if hit is None:
+            raise ValueError("no such answer")
+        if index not in hit.setdefault("applied", []):
+            hit["applied"].append(index)
+        (_save_chats if where == "chat" else _save_digests)(cfg, items)
+    return hit
+
+
+# ---------- the morning brief and the week in review ----------
+DIGESTS = ("day", "week")
+KEEP_DIGESTS = {"day": 14, "week": 8}
+_digest_locks = {k: threading.Lock() for k in DIGESTS}
+
+
+def _digests_path(cfg):
+    return cfg.data / "digests.json"
+
+
+def load_digests(cfg):
+    try:
+        d = json.loads(_digests_path(cfg).read_text())
+        return {k: [x for x in d.get(k, []) if isinstance(x, dict)] for k in DIGESTS} if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_digests(cfg, d):
+    cfg.data.mkdir(parents=True, exist_ok=True)
+    tmp = _digests_path(cfg).with_suffix(".tmp")
+    tmp.write_text(json.dumps({k: d.get(k, [])[-KEEP_DIGESTS[k]:] for k in DIGESTS}, indent=1))
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, _digests_path(cfg))
+
+
+def digest_key(kind, today=None):
+    today = today or date.today()
+    return today.isoformat() if kind == "day" else goals.week_of(today)
+
+
+def latest_digests(cfg):
+    """The newest morning brief and week in review, each with "fresh": written for today / this week."""
+    d, out = load_digests(cfg), {}
+    for k in DIGESTS:
+        if d.get(k):
+            out[k] = {**d[k][-1], "fresh": d[k][-1].get("key") == digest_key(k)}
+    return out
+
+
+def _digest_ask(kind, today):
+    if kind == "day":
+        back = 3 if today.weekday() == 0 else 1  # on Monday, look back over the weekend to Friday
+        first = today - timedelta(days=back)
+        label = "since Friday" if back == 3 else "since yesterday"
+        q = (f"Write my morning brief for {today.strftime('%a %d %b')}. Use these parts, each starting with its title "
+             f"in bold on a line of its own: **{label.capitalize()}** (one or two sentences on what got done), "
+             "**Open and blocked** (\"- \" bullets, most important first, say what each is waiting on), "
+             "**Top 3 for today** (a numbered list 1. 2. 3., each with a short reason, taking this week's goals into "
+             "account). Under 220 words. Suggest to-dos only for clear gaps.")
+        return (first, today, label), q
+    monday = goals.week_start(today)
+    q = (f"Write my week in review for the week of {monday.strftime('%a %d %b')} (so far, if the week isn't over). "
+         "Use these parts, each starting with its title in bold on a line of its own: **Shipped** (\"- \" bullets of "
+         "what got done), **Where the time went** (hours by project, biggest first), **Goals** (each goal for this week: "
+         "hit, partly or missed, with the evidence; if none were set, say so in one line), **Carry over** "
+         "(\"- \" bullets of what is still open for next week). Under 300 words.")
+    return (monday, today, "this week"), q
+
+
+def write_digest(cfg, snap, kind, run=None, today=None, force=False):
+    """Write (or return the already written) morning brief ("day") or week in review ("week")."""
+    if kind not in DIGESTS:
+        raise ValueError("kind: day or week")
+    today = today or date.today()
+    key = digest_key(kind, today)
+    have = load_digests(cfg).get(kind, [])
+    if have and have[-1].get("key") == key and not force:
+        return {**have[-1], "fresh": True}
+    if not _digest_locks[kind].acquire(blocking=False):
+        raise RuntimeError("already writing it")
+    try:
+        rng, q = _digest_ask(kind, today)
+        pk = pack(cfg, snap, q, today, rng)
+        usage = {}
+        out = (run or _claude(cfg, usage))(pk["text"] + f"\n\n## Request\n{q}")
+        text, refs = clean_answer(out.get("answer"), pk)
+        if not text:
+            raise RuntimeError("claude returned an empty brief")
+        entry = {"key": key, "kind": kind, "text": text, "refs": refs, "actions": clean_actions(out.get("actions"), pk),
+                 "at": datetime.now().astimezone().isoformat(timespec="seconds"), "range": pk["range"],
+                 "used": {"sessions": len(pk["sessions"]), "tasks": len(pk["tasks"])}, "model": cfg.brief_model,
+                 "tokens": sum(int(usage.get(k) or 0) for k in followups.USAGE_KEYS), "ms": int(usage.get("ms") or 0)}
+        with _file_lock:
+            d = load_digests(cfg)
+            d[kind] = [x for x in d.get(kind, []) if x.get("key") != key] + [entry]
+            _save_digests(cfg, d)
+        return {**entry, "fresh": True}
+    finally:
+        _digest_locks[kind].release()

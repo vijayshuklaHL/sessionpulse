@@ -11,17 +11,14 @@ Transcripts contain everything typed into Claude Code, so the server:
 """
 import hmac
 import json
-import shutil
 import subprocess
-import threading
 from datetime import date
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
-from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, brief, config, followups, reader, todos
+from . import __version__, brief, config, followups, goals, reader, todos
 
 COOKIE = "sessionpulse"
 
@@ -33,85 +30,6 @@ DENIED = b"""<!doctype html><meta charset="utf-8"><meta name="viewport" content=
 <h1 style="font-size:20px;margin:28px 0 8px">Session Pulse needs its access link</h1>
 <p style="color:#8695a5;margin:0">Open the dashboard from the panel icon, or run
 <code style="color:#eef0f2">sessionpulse open</code> in a terminal.</p></main>"""
-
-
-SPEAK_MAX = 600  # characters per line of the briefing
-
-
-def speaker():
-    """The system's speech service (speech-dispatcher), if installed. Chrome on Linux offers only online voices,
-    so the briefing is spoken here instead, on this machine, and the text never leaves it."""
-    return shutil.which("spd-say")
-
-
-def piper_voice(cfg):
-    """(piper, model, sample rate) when a Piper voice is configured and installed, else None.
-    Piper is a separate program (GPL); Session Pulse only runs it."""
-    model = Path(cfg.voice_model).expanduser() if cfg.voice_model else None
-    if not model or not model.is_file():
-        return None
-    exe = cfg.piper_command or shutil.which("piper") or str(Path.home() / ".local/share/piper-venv/bin/piper")
-    if not (shutil.which(exe) or Path(exe).is_file()):
-        return None
-    try:
-        rate = int(json.loads(Path(str(model) + ".json").read_text())["audio"]["sample_rate"])
-    except (OSError, ValueError, KeyError, TypeError):
-        rate = 22050
-    return exe, model, rate
-
-
-def player(rate):
-    """A command that plays raw 16-bit mono audio from stdin."""
-    for name, args in (("pw-play", ["--rate", str(rate), "--channels", "1", "--format", "s16", "-"]),
-                       ("paplay", ["--raw", f"--rate={rate}", "--format=s16le", "--channels=1"]),
-                       ("aplay", ["-q", "-r", str(rate), "-f", "S16_LE", "-c", "1", "-t", "raw"])):
-        exe = shutil.which(name)
-        if exe:
-            return [exe, *args]
-    return None
-
-
-_playing, _play_lock = [], threading.Lock()  # the line being spoken, so Stop can end it
-
-
-def can_speak(cfg):
-    return bool((piper_voice(cfg) and player(22050)) or speaker())
-
-
-def speak(cfg, text):
-    """Say one line and return when it has been spoken (or stopped)."""
-    voice = piper_voice(cfg)
-    play_cmd = voice and player(voice[2])
-    if not play_cmd:
-        subprocess.run([speaker(), "-w", "-l", "en", "-t", "male1", "-r", "-5", "-p", "-15", "--", text],
-                       capture_output=True, timeout=120)
-        return
-    synth = subprocess.Popen([voice[0], "-m", str(voice[1]), "--output-raw"], stdin=subprocess.PIPE,
-                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    play = subprocess.Popen(play_cmd, stdin=synth.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    synth.stdout.close()
-    with _play_lock:
-        _playing[:] = [synth, play]
-    try:
-        synth.stdin.write(text.encode())
-        synth.stdin.close()
-    except BrokenPipeError:
-        pass
-    try:
-        play.wait(timeout=120)
-    except subprocess.TimeoutExpired:
-        play.kill()
-    synth.wait()
-
-
-def hush():
-    with _play_lock:
-        for p in _playing:
-            if p.poll() is None:
-                p.kill()
-        _playing.clear()
-    if speaker():
-        subprocess.run([speaker(), "-C"], capture_output=True, timeout=10)
 
 
 def make_handler(cfg: config.Config, tok: str):
@@ -172,9 +90,10 @@ def make_handler(cfg: config.Config, tok: str):
                 data["briefs"] = {k: v for k, v in followups.load_briefs(cfg).items() if k in ids}
                 data["version"] = __version__
                 data["call_me"] = cfg.call_me
-                data["speech"] = can_speak(cfg)
-                data["brief_chat"] = {"enabled": cfg.brief_chat, "model": cfg.brief_model,
-                                      "suggestions": brief.SUGGESTIONS}
+                data["brief_chat"] = {"enabled": cfg.brief_chat, "model": cfg.brief_model, "auto": cfg.brief_auto,
+                                      "suggestions": brief.SUGGESTIONS, "week": followups.usage_totals(cfg, 7, "brief")}
+                data["digests"] = brief.latest_digests(cfg)
+                data["goals"] = goals.current(cfg)
                 return self.send(200, json.dumps(data).encode(), "application/json")
             if url.path == "/api/chats":
                 return self.send(200, json.dumps(brief.load_chats(cfg)).encode(), "application/json")
@@ -230,7 +149,7 @@ def make_handler(cfg: config.Config, tok: str):
             if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
                 return self.send(415, b"expected application/json", "text/plain")
             path = urlparse(self.path).path
-            if path not in ("/api/todos", "/api/speak", "/api/ask"):
+            if path not in ("/api/todos", "/api/ask", "/api/digest", "/api/goals"):
                 return self.send(404, b"not found", "text/plain")
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -238,32 +157,20 @@ def make_handler(cfg: config.Config, tok: str):
                 n = -1
             if not 0 < n <= 16384:
                 return self.send(413, b"bad length", "text/plain")
-            if path == "/api/speak":
-                return self.speak(self.rfile.read(n))
             if path == "/api/ask":
                 return self.ask(self.rfile.read(n))
+            if path == "/api/digest":
+                return self.digest(self.rfile.read(n))
+            if path == "/api/goals":
+                try:
+                    return self.send(200, json.dumps(goals.apply(cfg, json.loads(self.rfile.read(n)))).encode(), "application/json")
+                except ValueError as exc:
+                    return self.send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
             try:
                 items = todos.apply(cfg, json.loads(self.rfile.read(n)))
             except ValueError as exc:
                 return self.send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
             self.send(200, json.dumps(items).encode(), "application/json")
-
-        def speak(self, raw):
-            """{"text": "..."} speaks one line and answers when it's done; {"stop": true} cancels."""
-            if not can_speak(cfg):
-                return self.send(501, b'{"error": "no voice: set voice_model (Piper) or install speech-dispatcher"}', "application/json")
-            try:
-                body = json.loads(raw)
-            except ValueError:
-                body = None
-            if isinstance(body, dict) and body.get("stop"):
-                hush()
-                return self.send(200, b"{}", "application/json")
-            text = body.get("text") if isinstance(body, dict) else None
-            if not isinstance(text, str) or not text.strip() or len(text) > SPEAK_MAX:
-                return self.send(400, b'{"error": "text: 1 to 600 characters"}', "application/json")
-            speak(cfg, " ".join(text.split()))
-            return self.send(200, b"{}", "application/json")
 
         def ask(self, raw):
             """{"question": "..."} answers from your sessions and to-dos (one `claude -p` call);
@@ -277,6 +184,13 @@ def make_handler(cfg: config.Config, tok: str):
             if body.get("clear"):
                 brief.clear_chats(cfg)
                 return self.send(200, b"[]", "application/json")
+            if isinstance(body.get("applied"), dict):  # a suggestion was used: keep its button done
+                a = body["applied"]
+                try:
+                    hit = brief.mark_applied(cfg, a.get("where", "chat"), str(a.get("id", "")), a.get("index"))
+                except ValueError as exc:
+                    return self.send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
+                return self.send(200, json.dumps(hit).encode(), "application/json")
             if not cfg.brief_chat:
                 return self.send(403, b'{"error": "Brief chat is off: set brief_chat = true in config.toml"}',
                                  "application/json")
@@ -288,6 +202,27 @@ def make_handler(cfg: config.Config, tok: str):
                 return self.send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
             except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
                 code = 409 if "already answering" in str(exc) else 502
+                return self.send(code, json.dumps({"error": str(exc)[:400]}).encode(), "application/json")
+            return self.send(200, json.dumps(entry).encode(), "application/json")
+
+        def digest(self, raw):
+            """{"kind": "day"|"week", "force"?: true} writes (or returns) the morning brief or the week in review."""
+            try:
+                body = json.loads(raw)
+            except ValueError:
+                body = None
+            if not isinstance(body, dict):
+                return self.send(400, b'{"error": "expected an object"}', "application/json")
+            if not cfg.brief_chat:
+                return self.send(403, b'{"error": "Brief is off: set brief_chat = true in config.toml"}', "application/json")
+            with reader.lock:
+                snap = reader.snapshot(cfg)
+            try:
+                entry = brief.write_digest(cfg, snap, body.get("kind"), force=bool(body.get("force")))
+            except ValueError as exc:
+                return self.send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
+            except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+                code = 409 if "already writing" in str(exc) else 502
                 return self.send(code, json.dumps({"error": str(exc)[:400]}).encode(), "application/json")
             return self.send(200, json.dumps(entry).encode(), "application/json")
 

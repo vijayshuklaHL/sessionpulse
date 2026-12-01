@@ -20,7 +20,7 @@ See every session at a glance, and never lose track of what a session left for y
 
 https://github.com/user-attachments/assets/ba0b1bb5-c1b3-4b1a-816a-23b161823a6a
 
-<sub>Made-up data throughout. Re-record it with <code>tools/showcase/run.sh</code>.</sub>
+<sub>Made-up data throughout. Re-record it with <code>tools/showcase/run.sh</code>. The narrated launch promo, and how it was made with Open Design, is in <a href="design/launch-video"><code>design/launch-video</code></a>.</sub>
 
 
 ---
@@ -55,7 +55,7 @@ It reads the files Claude Code already writes under `~/.claude`. **Nothing leave
 
 ## Features
 
-- **Brief me:** a short spoken briefing of what's running, what needs you, what got done today and whether the setup is healthy, read by an on-device voice (nothing is sent anywhere); press `B`, or pick it in the command bar. **Ctrl+K** opens a command bar to jump to any session or task or run an action; `J`/`K`/`D`/`O` work through Needs you.
+- **Command bar:** **Ctrl+K** jumps to any session or task or runs an action; `J`/`K`/`D`/`O` work through Needs you.
 - **Brief (optional):** ask about your own work in plain words: "write my standup", "what's blocked?", "where did my time go this week?", "what should I do first tomorrow?". Claude answers from summaries of your sessions, your to-dos and your hours, with links to the sessions and tasks it used, and suggests to-dos you can add with one click.
 - **Brain:** a live map of how Claude works: the tools, subagents, skills and MCP servers it calls, with a pulse for every call as it happens and a feed of the latest calls.
 - **Needs you:** the Overview opens with what is waiting on you: open decisions, things you've waited on for more than 3 days, blockers named in each project's latest session summary, and new follow-ups to review.
@@ -69,6 +69,7 @@ It reads the files Claude Code already writes under `~/.claude`. **Nothing leave
 - **Starts and exits:** when each session started and ended, and why (`/clear`, Ctrl+D, logout…).
 - **Sessions:** every session, searchable; each opens its own page with a copyable `claude --resume` command.
 - **Get better at Claude Code:** suggestions picked from how you actually work (no `CLAUDE.md` in busy projects, very long sessions, features you haven't tried), with free official docs and Anthropic Academy courses.
+- **Collapsible menu:** fold the sidebar to icons with the button by the logo or `[`.
 - **Your layout:** drag any panel by its header to move it, drag its corner to resize it; the rest of the page packs around it with no empty gaps, and each page remembers its layout.
 - **Small and private:** standard library only, listens on `127.0.0.1`, needs a token, dark, light and a holographic **Jarvis** theme, works on a phone screen (bottom tab bar).
 
@@ -189,17 +190,17 @@ followups_days = 30
 followups_parallel = 3
 followups_review = true # new follow-ups wait in Detected until you accept them
 claude_command = ""      # path to `claude` if it isn't on PATH
-call_me = ""             # the name the briefing greets you by
-voice_model = ""         # a Piper voice (.onnx) for the briefing, e.g. "~/.local/share/piper-voices/en_GB-alba-medium.onnx"
+call_me = ""             # the name the Brief page greets you by
 brief_chat = false       # true: the Brief page answers questions about your work with Claude
 brief_model = "sonnet"   # or "haiku": faster, lighter on usage
+brief_auto = true        # write the morning brief on first open each day (and the week in review from Friday)
 ```
 
 ### Brief
 
 Off by default, because it uses Claude. When on, each question on the **Brief** page is one `claude -p` call (Sonnet by default) with every tool turned off, so it can only read what Session Pulse gives it: for the range the question asks about (today, this week, last 30 days, two weeks if it doesn't say), each session's project, times, first and last prompt, tool counts and its follow-up summary, plus your to-dos and hours per day. Transcripts are never sent, and API keys, tokens and passwords are masked first. A question costs roughly 10k tokens.
 
-Answers link to the sessions and tasks they used (ids Claude makes up are dropped). Suggested changes (add a to-do, mark one done) are buttons; nothing changes until you click. The conversation is kept in `~/.local/share/sessionpulse/chats.json` (readable only by you); **Clear the conversation** empties it. In the command bar, anything you type can be sent as a question.
+Answers link to the sessions and tasks they used (ids Claude makes up are dropped). The **Today** tab holds a morning brief and the **Week** tab a week in review, both written by Claude (about one call a day, one more on Fridays; `brief_auto = false` writes them only when you ask). **This week's goals** sit beside the chat: Claude sees them and the week review checks them. Suggested changes (add a to-do or a goal, mark one done) are buttons; nothing changes until you click. The conversation is kept in `~/.local/share/sessionpulse/chats.json` (readable only by you); **Clear the conversation** empties it. In the command bar, anything you type can be sent as a question.
 
 ### Follow-ups
 

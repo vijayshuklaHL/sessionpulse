@@ -276,9 +276,9 @@ def claude_bin(cfg):
 NESTED_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")
 
 
-def ask_claude(cfg, prompt, system=SYSTEM, schema=SCHEMA, usage=None, model=None):
+def ask_claude(cfg, prompt, system=SYSTEM, schema=SCHEMA, usage=None, model=None, ledger="followups"):
     """Run `claude -p` and return its structured output. What the call used is added to the daily
-    totals and, if given, to the `usage` dict."""
+    totals of `ledger` ("followups", or "brief" for the Brief page) and, if given, to the `usage` dict."""
     exe = claude_bin(cfg)
     if not exe:
         raise RuntimeError("the `claude` command was not found; set claude_command in config.toml")
@@ -297,7 +297,7 @@ def ask_claude(cfg, prompt, system=SYSTEM, schema=SCHEMA, usage=None, model=None
             raise ValueError
     except ValueError:
         _fail(f"claude exited {r.returncode}: {(r.stderr or r.stdout).strip()[:300]}")
-    record_usage(cfg, out, usage)
+    record_usage(cfg, out, usage, ledger)
     if out.get("is_error") or not isinstance(out.get("structured_output"), dict):
         _fail(f"claude returned an error: {str(out.get('result'))[:300]}")
     return out["structured_output"]
@@ -318,20 +318,26 @@ def _num(v, kind=int):
         return 0
 
 
-def _usage_path(cfg):
-    return cfg.data / "followups-usage.json"
+LEDGERS = ("followups", "brief")  # model use is counted per feature, each in <ledger>-usage.json
 
 
-def load_usage(cfg):
+def _usage_path(cfg, ledger="followups"):
+    if ledger not in LEDGERS:
+        raise ValueError(f"unknown usage ledger {ledger!r}")
+    return cfg.data / f"{ledger}-usage.json"
+
+
+def load_usage(cfg, ledger="followups"):
     """Model use per day: {"2026-10-29": {"calls": 3, "input_tokens": ..., "cost_usd": ...}}."""
+    path = _usage_path(cfg, ledger)  # an unknown ledger is an error, not "no use yet"
     try:
-        u = json.loads(_usage_path(cfg).read_text())
+        u = json.loads(path.read_text())
         return u if isinstance(u, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
-def record_usage(cfg, out, into=None):
+def record_usage(cfg, out, into=None, ledger="followups"):
     u = out.get("usage") if isinstance(out.get("usage"), dict) else {}
     run = {"calls": 1, **{k: _num(u.get(k)) for k in USAGE_KEYS},
            "cost_usd": _num(out.get("total_cost_usd"), float), "ms": _num(out.get("duration_ms"))}
@@ -339,23 +345,24 @@ def record_usage(cfg, out, into=None):
         for k, v in run.items():
             into[k] = into.get(k, 0) + v
     cfg.data.mkdir(parents=True, exist_ok=True)
-    with _usage_lock, open(cfg.data / "followups-usage.lock", "w") as lk:
+    path = _usage_path(cfg, ledger)
+    with _usage_lock, open(cfg.data / f"{ledger}-usage.lock", "w") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)  # the tray's worker and the CLI may both be counting
-        days = load_usage(cfg)
+        days = load_usage(cfg, ledger)
         today = days.setdefault(date.today().isoformat(), {})
         for k, v in run.items():
             today[k] = round(_num(today.get(k), type(v)) + v, 6)
         days = dict(sorted(days.items())[-USAGE_DAYS:])
-        tmp = _usage_path(cfg).with_suffix(".tmp")
+        tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(days, indent=1))
-        os.replace(tmp, _usage_path(cfg))
+        os.replace(tmp, path)
 
 
-def usage_totals(cfg, days):
+def usage_totals(cfg, days, ledger="followups"):
     """Model use over the last `days` days, with `tokens` = everything read and written."""
     since = (date.today() - timedelta(days=days - 1)).isoformat()
     tot = dict.fromkeys(("calls", *USAGE_KEYS, "ms"), 0) | {"cost_usd": 0.0}
-    for day, u in load_usage(cfg).items():
+    for day, u in load_usage(cfg, ledger).items():
         if day >= since and isinstance(u, dict):
             for k in tot:
                 tot[k] += _num(u.get(k), type(tot[k]))

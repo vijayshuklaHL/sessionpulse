@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from sessionpulse import brief, cli, config, followups, hook, install, learn, reader, server, status, todos, tray  # noqa: E402
+from sessionpulse import brief, cli, config, followups, goals, hook, install, learn, reader, server, status, todos, tray  # noqa: E402
 
 SID = "11111111-2222-3333-4444-555555555555"
 
@@ -326,43 +326,6 @@ class ServerTests(Fixture):
         self.assertEqual(self.post({"clear": True}, path="/api/ask")[0], 200)
         self.assertEqual(brief.load_chats(self.cfg), [])
         self.assertEqual(self.post({"question": ""}, path="/api/ask")[0], 400)
-
-    def test_speak_runs_the_local_speech_service(self):
-        calls = []
-        with unittest.mock.patch.object(server, "speaker", return_value="/usr/bin/spd-say"), \
-             unittest.mock.patch("subprocess.run", side_effect=lambda cmd, **kw: calls.append(cmd)):
-            self.assertEqual(self.post({"text": "Good evening.  Two sessions are running."}, path="/api/speak")[0], 200)
-            self.assertEqual(self.post({"stop": True}, path="/api/speak")[0], 200)
-            self.assertEqual(self.post({"text": "x" * 601}, path="/api/speak")[0], 400)
-            self.assertEqual(self.post({"text": "hi"}, headers={"Content-Type": "text/plain"}, path="/api/speak")[0], 415)
-            self.assertEqual(self.post({"text": "hi"}, headers={"Origin": "http://evil.example"}, path="/api/speak")[0], 403)
-        self.assertEqual(calls[0][0], "/usr/bin/spd-say")
-        self.assertEqual(calls[0][-2:], ["--", "Good evening. Two sessions are running."])  # an argument, never a shell
-        self.assertEqual(calls[1], ["/usr/bin/spd-say", "-C"])
-        self.assertEqual(len(calls), 2)
-        with unittest.mock.patch.object(server, "speaker", return_value=None):
-            self.assertEqual(self.post({"text": "hi"}, path="/api/speak")[0], 501)
-
-    def test_speak_with_a_piper_voice(self):
-        tmp = Path(self.tmp.name)
-        fake = tmp / "piper"
-        fake.write_text("#!/bin/sh\ncat\n")  # stands in for piper: the "audio" is the text itself
-        fake.chmod(0o755)
-        model = tmp / "voice.onnx"
-        model.write_bytes(b"x")
-        (tmp / "voice.onnx.json").write_text('{"audio": {"sample_rate": 16000}}')
-        heard = tmp / "heard"
-        self.cfg.voice_model, self.cfg.piper_command = str(model), str(fake)
-        rates = []
-        def fake_player(rate):
-            rates.append(rate)
-            return ["sh", "-c", f"cat > {heard}"]
-        with unittest.mock.patch.object(server, "player", side_effect=fake_player), \
-             unittest.mock.patch.object(server, "speaker", return_value=None):
-            self.assertEqual(self.post({"text": "Good evening."}, path="/api/speak")[0], 200)
-            self.assertEqual(self.post({"stop": True}, path="/api/speak")[0], 200)
-        self.assertEqual(heard.read_text(), "Good evening.")
-        self.assertIn(16000, rates)  # the voice's own sample rate
 
     def test_export_downloads_the_list(self):
         for text, project in (('=HYPERLINK("x")', "a"), ("ship it", "b")):
@@ -1238,3 +1201,84 @@ class BriefTests(Fixture):
             brief.ask(self.cfg, self.snap, "x", run=lambda p: {"answer": " ", "actions": []}, today=self.today)
         with self.assertRaises(ValueError):
             brief.ask(self.cfg, self.snap, "x" * 2001, run=lambda p: reply)
+
+
+class GoalTests(Fixture):
+    def test_weekly_goals(self):
+        mon = datetime(2026, 11, 30).date()  # a Monday
+        self.assertEqual(goals.week_of(mon), "2026-W49")
+        self.assertEqual(goals.week_start(mon + timedelta(days=4)), mon)
+        G = goals.apply(self.cfg, {"op": "add", "text": "  Ship the  rate limiter ", "project": "work/orders-api"}, today=mon)
+        g = G["goals"][0]
+        self.assertEqual((g["text"], g["week"], g["done_at"]), ("Ship the rate limiter", "2026-W49", None))
+        self.assertEqual(len(goals.apply(self.cfg, {"op": "add", "text": "ship the rate limiter"}, today=mon)["goals"]), 1)  # no twins
+        goals.apply(self.cfg, {"op": "add", "text": "Book the window"}, today=mon)
+        G = goals.apply(self.cfg, {"op": "done", "id": g["id"]}, today=mon)
+        self.assertTrue(next(x for x in G["goals"] if x["id"] == g["id"])["done_at"])
+        nxt = mon + timedelta(days=7)
+        G = goals.current(self.cfg, nxt)
+        self.assertEqual(([x["text"] for x in G["carry"]], G["goals"]), (["Book the window"], []))  # unfinished only
+        G = goals.apply(self.cfg, {"op": "carry"}, today=nxt)
+        self.assertEqual([x["text"] for x in G["goals"]], ["Book the window"])
+        self.assertEqual(G["carry"], [])
+        for bad in ({"op": "add", "text": " "}, {"op": "done", "id": "nope"}, {"op": "boom"}, []):
+            with self.assertRaises(ValueError):
+                goals.apply(self.cfg, bad, today=nxt)
+        self.assertEqual(oct(os.stat(self.cfg.data / "goals.json").st_mode & 0o777), "0o600")
+
+
+class DigestTests(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.today = self.t0.date()
+        self.write([user(self.t0, "Deploy the API"), assistant(self.t0, "m1", 1, tool=True)])
+        self.snap = reader.snapshot(self.cfg)
+        goals.apply(self.cfg, {"op": "add", "text": "Ship the API", "project": "work/demo"}, today=self.today)
+        self.gid = goals.load(self.cfg)[0]["id"]
+
+    def test_morning_brief_is_written_once_a_day(self):
+        seen = []
+        reply = {"answer": f"**Since yesterday**\nDeployed [s:11111111].\n**Top 3 for today**\n1. Ship it [g:{self.gid}] [g:fake1234]",
+                 "actions": [{"type": "done_goal", "id": f"g:{self.gid}"}, {"type": "add_goal", "text": "Write docs", "project": "demo"},
+                             {"type": "done_goal", "id": "g:made-up"}]}
+        d = brief.write_digest(self.cfg, self.snap, "day", run=lambda p: seen.append(p) or reply, today=self.today)
+        self.assertEqual((d["key"], d["fresh"]), (self.today.isoformat(), True))
+        self.assertIn("[s:11111111]", d["text"])
+        self.assertTrue(d["text"].endswith(f"Ship it [g:{self.gid}]"))  # a made-up goal id is dropped
+        self.assertEqual(d["refs"]["goals"], [self.gid])
+        self.assertEqual(d["actions"], [{"type": "done_goal", "id": self.gid}, {"type": "add_goal", "text": "Write docs", "project": "work/demo"}])
+        self.assertIn(f"g:{self.gid}", seen[0])           # the goals go to Claude
+        self.assertIn("Write my morning brief", seen[0])
+        again = brief.write_digest(self.cfg, self.snap, "day", run=lambda p: self.fail("asked twice"), today=self.today)
+        self.assertEqual(again["text"], d["text"])
+        brief.write_digest(self.cfg, self.snap, "day", run=lambda p: {"answer": "New.", "actions": []}, today=self.today, force=True)
+        self.assertEqual([x["text"] for x in brief.load_digests(self.cfg)["day"]], ["New."])  # one per day
+        w = brief.write_digest(self.cfg, self.snap, "week", run=lambda p: seen.append(p) or {"answer": "Week.", "actions": []}, today=self.today)
+        self.assertEqual(w["key"], goals.week_of(self.today))
+        self.assertIn("week in review", seen[-1])
+        with self.assertRaises(ValueError):
+            brief.write_digest(self.cfg, self.snap, "month", run=lambda p: reply)
+
+    def test_used_suggestions_stay_used(self):
+        brief.write_digest(self.cfg, self.snap, "day", today=self.today,
+                           run=lambda p: {"answer": "Hi.", "actions": [{"type": "add_task", "text": "Do it"}]})
+        brief.mark_applied(self.cfg, "day", self.today.isoformat(), 0)
+        self.assertEqual(brief.load_digests(self.cfg)["day"][-1]["applied"], [0])
+        e = brief.ask(self.cfg, self.snap, "what now?", today=self.today,
+                      run=lambda p: {"answer": "Do it.", "actions": [{"type": "add_task", "text": "Do it"}]})
+        brief.mark_applied(self.cfg, "chat", e["id"], 0)
+        brief.mark_applied(self.cfg, "chat", e["id"], 0)
+        self.assertEqual(brief.load_chats(self.cfg)[-1]["applied"], [0])
+        for args in (("chat", "nope", 0), ("chat", e["id"], 7), ("year", "x", 0)):
+            with self.assertRaises(ValueError):
+                brief.mark_applied(self.cfg, *args)
+
+    def test_brief_usage_is_counted_apart_from_followups(self):
+        out = {"usage": {"input_tokens": 100, "output_tokens": 20}, "total_cost_usd": 0.01}
+        followups.record_usage(self.cfg, out, ledger="brief")
+        followups.record_usage(self.cfg, out)
+        self.assertEqual(followups.usage_totals(self.cfg, 7, "brief")["calls"], 1)
+        self.assertEqual(followups.usage_totals(self.cfg, 7)["calls"], 1)
+        self.assertTrue((self.cfg.data / "brief-usage.json").exists())
+        with self.assertRaises(ValueError):
+            followups.usage_totals(self.cfg, 7, "../x")
