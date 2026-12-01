@@ -1,0 +1,513 @@
+{
+ "_note": "Made-up data for Session Pulse designs. Maya's fictional projects; no real names, paths or transcripts.",
+ "now": "2026-12-01T19:42:00",
+ "agents": [
+  {
+   "name": "Claude Code",
+   "chip": "claude",
+   "version": "2.1.318",
+   "status": "connected"
+  }
+ ],
+ "stats": {
+  "live_agents": {
+   "value": 2,
+   "sub": "1 working · 1 idle",
+   "trend": [
+    1,
+    2,
+    2,
+    3,
+    1,
+    0,
+    2,
+    3,
+    3
+   ]
+  },
+  "needs_you": {
+   "value": 4,
+   "sub": "1 decision · 1 blocker · 1 old wait",
+   "trend": [
+    2,
+    3,
+    3,
+    4,
+    6,
+    5,
+    4,
+    5,
+    5
+   ]
+  },
+  "open_tasks": {
+   "value": 18,
+   "sub": "4 to review · 2 in progress · down from 26",
+   "trend": [
+    26,
+    25,
+    24,
+    22,
+    22,
+    21,
+    20,
+    19,
+    18
+   ]
+  },
+  "continuity_rate": {
+   "value": "82%",
+   "sub": "resumed sessions that had a handoff",
+   "trend": [
+    61,
+    64,
+    70,
+    72,
+    75,
+    78,
+    80,
+    81,
+    82
+   ]
+  }
+ },
+ "needs_you": [
+  {
+   "kind": "Decide",
+   "title": "Choose the rate limit: 100 or 300 requests per minute per key",
+   "project": "orders-api",
+   "agent": "claude",
+   "when": "1 h ago",
+   "quote": "Both limits passed the load test; 300 matches what the two largest customers send at peak.",
+   "action": "Decide"
+  },
+  {
+   "kind": "Blocked",
+   "title": "Staging VPC move is blocked on the NAT gateway quota",
+   "project": "infra-terraform",
+   "agent": "claude",
+   "when": "from the handoff, 2 h ago",
+   "quote": "The move needs 4 more NAT gateways; the quota ticket is still open.",
+   "action": "Mark unblocked"
+  },
+  {
+   "kind": "Waiting 6d",
+   "title": "Finance to confirm September revenue after the backfill",
+   "project": "data-pipeline",
+   "agent": "claude",
+   "when": "asked Nov 25",
+   "quote": "Totals changed by 0.4% once late events were included.",
+   "action": "Nudge or close"
+  },
+  {
+   "kind": "Review",
+   "title": "4 new tasks detected in today's sessions",
+   "project": "3 projects",
+   "agent": "claude",
+   "when": "today",
+   "quote": "Accept the ones worth doing; dismissing one teaches later reads what to skip.",
+   "action": "Review"
+  }
+ ],
+ "live": [
+  {
+   "agent": "claude",
+   "project": "orders-api",
+   "status": "Working",
+   "doing": "Running the load test for the 300 per minute limit",
+   "runtime": "1 h 36 m",
+   "tokens": "2.4M",
+   "subagents": 2
+  },
+  {
+   "agent": "claude",
+   "project": "infra-terraform",
+   "status": "Idle",
+   "doing": "Plan for the VPC move is written; waiting for the next prompt",
+   "runtime": "41 m",
+   "tokens": "1.0M",
+   "subagents": 1
+  }
+ ],
+ "health_today": {
+  "working": 1,
+  "idle": 1,
+  "ended": 14,
+  "failed": 1
+ },
+ "handoffs": [
+  {
+   "project": "docs-site",
+   "ended": "17:33",
+   "goal": "Rewrite the getting-started guide",
+   "next": "Fix the two samples that use the old client, then publish the API reference preview"
+  },
+  {
+   "project": "billing-service",
+   "ended": "15:31",
+   "goal": "Add EU tax handling to invoices",
+   "next": "Send the tax rules summary to the accountant"
+  },
+  {
+   "project": "data-pipeline",
+   "ended": "yesterday",
+   "goal": "Backfill September events and speed up the revenue job",
+   "next": "Tell the analytics channel the daily job now ends by 6:00"
+  }
+ ],
+ "activity": [
+  {
+   "t": "19:40",
+   "type": "tool",
+   "text": "Claude ran pytest in orders-api: 212 passed"
+  },
+  {
+   "t": "19:38",
+   "type": "task",
+   "text": "Task detected: verify the order-events queue drains"
+  },
+  {
+   "t": "19:31",
+   "type": "fail",
+   "text": "terraform plan failed in infra-terraform: quota exceeded"
+  },
+  {
+   "t": "19:22",
+   "type": "start",
+   "text": "Subagent started in orders-api: load-test runner"
+  },
+  {
+   "t": "19:01",
+   "type": "start",
+   "text": "Claude session started in infra-terraform"
+  },
+  {
+   "t": "17:33",
+   "type": "end",
+   "text": "docs-site session ended; handoff written"
+  }
+ ],
+ "sessions": [
+  {
+   "agent": "claude",
+   "status": "Working",
+   "project": "orders-api",
+   "goal": "Rate-limit the orders endpoint and move order events to the queue",
+   "model": "opus-5-5",
+   "runtime": "1h 36m",
+   "tokens": "2.4M",
+   "open": "2 tasks",
+   "last": "now"
+  },
+  {
+   "agent": "claude",
+   "status": "Idle",
+   "project": "infra-terraform",
+   "goal": "Move staging to the new VPC without downtime",
+   "model": "opus-5-5",
+   "runtime": "41m",
+   "tokens": "1.0M",
+   "open": "3 tasks",
+   "last": "3 min ago"
+  },
+  {
+   "agent": "claude",
+   "status": "Ended",
+   "project": "docs-site",
+   "goal": "Rewrite the getting-started guide",
+   "model": "opus-5-5",
+   "runtime": "59m",
+   "tokens": "1.6M",
+   "open": "1 task",
+   "last": "17:33"
+  },
+  {
+   "agent": "claude",
+   "status": "Ended",
+   "project": "billing-service",
+   "goal": "Add EU tax handling to invoices",
+   "model": "sonnet-5-5",
+   "runtime": "57m",
+   "tokens": "1.3M",
+   "open": "2 tasks",
+   "last": "15:31"
+  },
+  {
+   "agent": "claude",
+   "status": "Ended",
+   "project": "data-pipeline",
+   "goal": "Backfill September events and speed up the revenue job",
+   "model": "sonnet-5-5",
+   "runtime": "2h 13m",
+   "tokens": "4.3M",
+   "open": "1 task",
+   "last": "yesterday"
+  }
+ ],
+ "session_detail": {
+  "agent": "claude",
+  "project": "orders-api",
+  "status": "Working · running pytest",
+  "title": "Rate-limit the orders endpoint and move order events to the queue",
+  "started": "18:06",
+  "runtime": "1 h 36 m",
+  "model": "opus-5-5",
+  "turns": 94,
+  "subagents": 2,
+  "resume": "cd ~/work/orders-api && claude --resume c9b0321e-ea99-4a82-9fac-9d50e80b4885",
+  "handoff": [
+   {
+    "section": "Objective",
+    "tag": "SUMMARY",
+    "text": "Rate-limit /v1/orders per API key and publish order events to the queue instead of calling the webhook directly.",
+    "ref": "turn 1"
+   },
+   {
+    "section": "Done",
+    "tag": "FACT",
+    "text": "Token-bucket limiter added behind the ORDERS_RATE_LIMIT flag.",
+    "ref": "turn 31"
+   },
+   {
+    "section": "Done",
+    "tag": "FACT",
+    "text": "Load test passed at both 100 and 300 requests per minute.",
+    "ref": "turn 67"
+   },
+   {
+    "section": "Decisions",
+    "tag": "FACT",
+    "text": "Limits are per API key, not per IP, so shared office networks are not throttled.",
+    "ref": "turn 22"
+   },
+   {
+    "section": "Decisions",
+    "tag": "SUMMARY",
+    "text": "Open: 100 or 300 per minute. 300 matches the two largest customers at peak.",
+    "ref": "turn 68"
+   },
+   {
+    "section": "Blocked on",
+    "tag": "FACT",
+    "text": "The payments team has to approve the new refund_reason column.",
+    "ref": "turn 88"
+   },
+   {
+    "section": "Commands and findings",
+    "tag": "FACT",
+    "text": "k6 run load/orders.js --vus 50 → p95 41 ms at 300 per minute",
+    "ref": "turn 66"
+   },
+   {
+    "section": "Next",
+    "tag": "SUMMARY",
+    "text": "Pick the limit, turn the flag on in staging, then watch the consumer lag for 30 minutes.",
+    "ref": "turn 94"
+   }
+  ],
+  "files": [
+   {
+    "path": "app/limits/token_bucket.py",
+    "add": 148,
+    "del": 0
+   },
+   {
+    "path": "app/api/orders.py",
+    "add": 36,
+    "del": 9
+   },
+   {
+    "path": "app/events/publisher.py",
+    "add": 92,
+    "del": 14
+   },
+   {
+    "path": "tests/test_limits.py",
+    "add": 121,
+    "del": 0
+   },
+   {
+    "path": "tests/test_checkout.py",
+    "add": 8,
+    "del": 11
+   },
+   {
+    "path": "load/orders.js",
+    "add": 54,
+    "del": 0
+   }
+  ],
+  "timeline": [
+   {
+    "t": "18:06",
+    "type": "start",
+    "text": "Session started"
+   },
+   {
+    "t": "18:40",
+    "type": "fail",
+    "text": "pytest: 1 failed (test_checkout)"
+   },
+   {
+    "t": "18:52",
+    "type": "subagent",
+    "text": "Subagent: find why test_checkout is flaky"
+   },
+   {
+    "t": "18:58",
+    "type": "end",
+    "text": "Subagent finished: depends on wall-clock time",
+    "indent": true
+   },
+   {
+    "t": "19:31",
+    "type": "wait",
+    "text": "Context compacted (180k → 42k)"
+   },
+   {
+    "t": "19:40",
+    "type": "tool",
+    "text": "pytest: 212 passed"
+   }
+  ],
+  "usage": {
+   "cache_read": "2.2M",
+   "cache_write": "215k",
+   "output": "30.1k",
+   "input": "333"
+  }
+ },
+ "tasks": {
+  "Detected": [
+   {
+    "kind": "Checklist",
+    "prio": "P2",
+    "text": "Verify the order-events queue drains after the deploy",
+    "project": "orders-api",
+    "source": "claude · 19:38"
+   }
+  ],
+  "To do": [
+   {
+    "kind": "Decide",
+    "prio": "P1",
+    "text": "Choose the rate limit: 100 or 300 requests per minute per key",
+    "project": "orders-api",
+    "source": "claude · 19:36"
+   },
+   {
+    "kind": "Outside work",
+    "prio": "P2",
+    "text": "Renew the Apple developer certificate before 2 December",
+    "project": "mobile-app",
+    "source": "claude · Nov 30"
+   }
+  ],
+  "In progress": [
+   {
+    "kind": "Checklist",
+    "prio": "P1",
+    "text": "Audit the security groups left open on staging",
+    "project": "infra-terraform",
+    "source": "claude · 19:01"
+   }
+  ],
+  "Blocked": [
+   {
+    "kind": "Waiting on",
+    "prio": "P1",
+    "text": "Book the maintenance window for the VPC move",
+    "project": "infra-terraform",
+    "source": "claude · Nov 27",
+    "blocked_by": "NAT gateway quota increase"
+   }
+  ],
+  "Completed": [
+   {
+    "kind": "Bug",
+    "prio": "P1",
+    "text": "Fix the flaky checkout integration test",
+    "project": "orders-api",
+    "source": "closed by claude · 18:58"
+   }
+  ]
+ },
+ "analytics": {
+  "active_time": "98h",
+  "output_tokens": "2.6M",
+  "cache_reads": "184M (97% of input)",
+  "continuity_rate": "82%",
+  "funnel": {
+   "detected": 96,
+   "accepted": 61,
+   "done": 44,
+   "closed_automatically": 19,
+   "dismissed_not_useful": 23
+  },
+  "sessions_last_30_days": [
+   2,
+   3,
+   1,
+   0,
+   0,
+   2,
+   4,
+   3,
+   2,
+   3,
+   0,
+   1,
+   2,
+   3,
+   4,
+   2,
+   1,
+   0,
+   0,
+   3,
+   5,
+   4,
+   3,
+   2,
+   9,
+   0,
+   1,
+   3,
+   2,
+   3
+  ],
+  "projects": [
+   {
+    "name": "orders-api",
+    "claude": 15,
+    "active": "29h"
+   },
+   {
+    "name": "mobile-app",
+    "claude": 13,
+    "active": "28h"
+   },
+   {
+    "name": "infra-terraform",
+    "claude": 15,
+    "active": "22h"
+   },
+   {
+    "name": "data-pipeline",
+    "claude": 8,
+    "active": "16h"
+   },
+   {
+    "name": "billing-service",
+    "claude": 2,
+    "active": "4.1h"
+   },
+   {
+    "name": "docs-site",
+    "claude": 1,
+    "active": "2.0h"
+   }
+  ],
+  "cost_estimate": "[API PRICE] — estimate only; a subscription is not billed per token"
+ }
+}

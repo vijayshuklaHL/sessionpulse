@@ -1,0 +1,903 @@
+<!doctype html>
+<!--
+  Open Design · OD Next handheld shell — platform-neutral phone (restrained camera dot and symmetric side keys — use when the brief names no platform).
+  Presentation shell for a phone-app prototype: keep the handset markup and
+  CSS, put the product inside the APP CONTENT slot (`.phone-content`). The
+  shell sets no typography, palette, spacing, or navigation for the app.
+  Derived from the Open Design mobile-app template (Apache-2.0).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Overview (phone) · Session Pulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
+   Put this @layer first; product CSS outside the layer wins ordinary layout rules.
+   Native hidden and closed-dialog states take precedence over component display rules. */
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+  /* containers */
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+  /* stacked information: each piece is its own line — never sibling inline spans */
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+
+  /* functional inline SVG icons opt into bounded geometry; content SVGs keep their own */
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+  /* data text only — authored copy is rewritten to its budget instead */
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }
+  .od-nowrap  { white-space: nowrap; }
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; }
+
+  /* screen skeleton (optional): bars take their own space, the middle scrolls — no padding guessed for chrome */
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+:root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+/* /OD-LAYOUT-PRIMITIVES v1 */
+  </style>
+  <style>
+    /* Native hidden remains authoritative over component flex/grid styles. */
+    [hidden]:not([hidden="until-found" i]) { display: none !important; }
+
+    /* Handset shell values (presentation only; kept apart from product tokens) */
+    :root {
+      --phone-screen-width: 390px;
+      --phone-screen-height: 844px;
+      --phone-bezel: 10px;
+      --phone-outer-radius: 52px;
+      --phone-screen-radius: 42px;
+      --phone-safe-top: 50px;
+      --phone-safe-bottom: 29px;
+      --phone-system-fg: #F4F6FC;
+      --phone-screen-bg: #080B14;
+      --phone-stage-bg: #eaebee;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(255,255,255,.94), transparent 35%),
+        var(--phone-stage-bg, #eaebee);
+      color: #191a1d;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: calc(var(--phone-screen-width, 390px) + var(--phone-bezel, 10px) * 2);
+      height: calc(var(--phone-screen-height, 844px) + var(--phone-bezel, 10px) * 2);
+      padding: var(--phone-bezel, 10px);
+      border-radius: var(--phone-outer-radius, 52px);
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.2), transparent 17%),
+        linear-gradient(160deg, #3f4146 0%, #202227 48%, #0b0c0f 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,.13),
+        inset 0 0 0 2px rgba(0,0,0,.85),
+        0 32px 68px -20px rgba(10,12,16,.52),
+        0 10px 24px -10px rgba(10,12,16,.32);
+      isolation: isolate;
+    }
+
+    .phone-frame::before,
+    .phone-frame::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 96px;
+      bottom: 96px;
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, rgba(255,255,255,.13) 16%, transparent 30%, transparent 72%, rgba(255,255,255,.07) 88%, transparent);
+    }
+    .phone-frame::before { left: 0; }
+    .phone-frame::after { right: 0; }
+
+    .hardware-button {
+      position: absolute;
+      width: 4px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #08090b, #2a2d33 60%, #08090b);
+      box-shadow: inset 0 1px rgba(255,255,255,.08);
+    }
+    .hardware-button.volume { left: -3px; top: 222px; height: 86px; }
+    .hardware-button.power { right: -3px; top: 270px; height: 82px; }
+
+    .phone-screen {
+      position: relative;
+      width: var(--phone-screen-width, 390px);
+      height: var(--phone-screen-height, 844px);
+      overflow: hidden;
+      border-radius: var(--phone-screen-radius, 42px);
+      background: var(--phone-screen-bg, #f8f8f9);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+    }
+
+    .phone-content {
+      position: absolute;
+      inset: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-top: var(--phone-safe-top, 50px);
+      padding-bottom: var(--phone-safe-bottom, 29px);
+      background: var(--phone-screen-bg, #f8f8f9);
+    }
+    .phone-content::-webkit-scrollbar { display: none; }
+
+    .camera-dot {
+      position: absolute;
+      z-index: 20;
+      top: 13px;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%, #344154 0 12%, #0a0c10 34%, #000 76%);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.06);
+      pointer-events: none;
+    }
+
+    .status-bar {
+      position: absolute;
+      z-index: 15;
+      inset: 0 0 auto;
+      height: var(--phone-safe-top, 50px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+      align-items: start;
+      padding: 14px 20px 0;
+      color: var(--phone-system-fg, #17181a);
+      opacity: .8;
+      pointer-events: none;
+    }
+    .status-time {
+      justify-self: start;
+      display: flex;
+      align-items: center;
+      height: 15px;
+      font-size: 14px;
+      font-weight: 560;
+      line-height: 1;
+      letter-spacing: .01em;
+    }
+    .status-cutout-zone { width: 56px; }
+    .status-icons {
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      height: 15px;
+      gap: 6px;
+    }
+    .status-icons svg {
+      display: block;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.35;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .status-icons .connectivity { width: 15px; height: 12px; }
+    .status-icons .wifi { width: 15px; height: 12px; }
+    .status-icons .battery { width: 19px; height: 11px; }
+
+    .gesture-indicator {
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      bottom: 8px;
+      width: 96px;
+      height: 4px;
+      transform: translateX(-50%);
+      border-radius: 99px;
+      background: var(--phone-system-fg, #17181a);
+      opacity: .86;
+      pointer-events: none;
+    }
+
+    /* Presentation scaling: keep the whole handset visible on short viewports. */
+    @media (max-height: 927px) { .phone-frame { zoom: 0.9; } }
+    @media (max-height: 840px) { .phone-frame { zoom: 0.82; } }
+    @media (max-height: 771px) { .phone-frame { zoom: 0.74; } }
+    @media (max-height: 702px) { .phone-frame { zoom: 0.66; } }
+    /* Narrow viewports: the handset chrome collapses and the screen fills the
+       viewport, so the app behaves like a real phone page instead of
+       scrolling sideways. */
+    @media (max-width: 480px) {
+      body { padding: 0; display: block; }
+      .phone-frame { width: 100%; height: 100dvh; padding: 0; border-radius: 0; background: none; box-shadow: none; zoom: 1; }
+      .phone-frame::before, .phone-frame::after, .hardware-button { display: none; }
+      .phone-screen { width: 100%; height: 100%; border-radius: 0; }
+    }
+  </style>
+  <style>
+/* design/session-pulse/tokens.css
+ * Session Pulse: dark, status-first developer infrastructure.
+ */
+:root {
+  --bg: #080B14;
+  --surface: #101626;
+  --surface-warm: #171F32;
+  --fg: #F4F6FC;
+  --fg-2: #C4CBDA;
+  --muted: #8995AD;
+  --meta: #40D9FF;
+  --border: #25314A;
+  --border-soft: #1C2539;
+  --accent: #8B7CFF;
+  --accent-on: #0B0820;
+  --accent-hover: color-mix(in oklab, var(--accent), white 10%);
+  --accent-active: color-mix(in oklab, var(--accent), black 10%);
+  --success: #35D399;
+  --warn: #FFB547;
+  --danger: #FF667A;
+  --font-display: Inter, system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-lg: 14px;
+  --text-xl: 16px;
+  --text-2xl: 18px;
+  --text-3xl: 28px;
+  --text-4xl: 32px;
+  --leading-body: 1.45;
+  --leading-tight: 1.15;
+  --tracking-display: -0.01em;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --section-y-desktop: 24px;
+  --section-y-tablet: 20px;
+  --section-y-phone: 16px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 20px 60px rgba(0, 0, 0, 0.45);
+  --focus-ring: 0 0 0 3px rgba(139, 124, 255, 0.45);
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --container-max: 1440px;
+  --container-gutter-desktop: 32px;
+  --container-gutter-tablet: 24px;
+  --container-gutter-phone: 16px;
+
+  /* Session Pulse extensions */
+  --live: #40D9FF;
+  --tag-fact-bg: #10322A;   --tag-fact-fg: #35D399;
+  --tag-summary-bg: #262046; --tag-summary-fg: #B4AAFF;
+  --tag-estimate-bg: #3A2E14; --tag-estimate-fg: #FFB547;
+  --kind-decide-bg: #3A1E26;  --kind-decide-fg: #FF8A9B;
+  --kind-review-bg: #11303A;  --kind-review-fg: #40D9FF;
+  --kind-waiting-bg: #262046; --kind-waiting-fg: #B4AAFF;
+  --sidebar-w: 232px;
+  --control-h: 38px;
+
+  /* Phone screen values (derived from tokens, same as desktop Overview) */
+  --ended: #4A5672;
+  --touch: 44px;
+  --tabbar-h: 60px;
+  --pad: var(--container-gutter-phone);
+}
+
+/* ---------- Base (scoped to the app inside the handset) ---------- */
+.sp {
+  position: relative;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: var(--text-lg); line-height: var(--leading-body);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+.sp button { font: inherit; color: inherit; }
+.sp a { color: inherit; text-decoration: none; }
+.mono { font-family: var(--font-mono); }
+.num { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sp :focus { outline: none; }
+.sp :focus-visible { box-shadow: var(--focus-ring); outline: 1px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- Header ---------- */
+.top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--pad) var(--space-3); border-bottom: 1px solid var(--border-soft); }
+.top h1 { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: var(--leading-tight); letter-spacing: var(--tracking-display); }
+.top .clock { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--fg-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill-live {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+  border-radius: var(--radius-pill); background: var(--kind-review-bg); color: var(--live);
+  font-size: var(--text-sm); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Scroll body ---------- */
+.body { padding: var(--space-4) var(--pad) var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); }
+.sec-head { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.sec-head h2 { margin: 0; font-size: var(--text-2xl); font-weight: 600; line-height: var(--leading-tight); }
+.count { font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; padding: 1px 8px; border-radius: var(--radius-pill); }
+.count.warn { background: var(--tag-estimate-bg); color: var(--warn); }
+.count.live { background: var(--kind-review-bg); color: var(--live); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+
+/* status dots */
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; background: var(--muted); }
+.dot.working { background: var(--live); }
+.dot.approval { background: var(--warn); }
+.dot.idle { background: var(--muted); }
+.dot.pulse { animation: pulse 1.8s var(--ease-standard) infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+/* ---------- Buttons (44px touch targets) ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--touch); padding: 0 var(--space-4); border-radius: 10px; border: 1px solid transparent;
+  font-size: var(--text-lg); font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+}
+.btn .od-icon { --od-icon-size: 16px; }
+.btn-primary { background: var(--accent); color: var(--accent-on); }
+.btn-primary:active { background: var(--accent-active); color: var(--accent-on); }
+.btn-secondary { background: var(--surface-warm); border-color: var(--border); color: var(--fg); font-weight: 500; }
+.btn-secondary:active { border-color: #3A4866; }
+.btn-ghost { background: transparent; color: var(--fg-2); font-weight: 500; }
+.btn-ghost:active { background: var(--surface-warm); color: var(--fg); }
+@media (hover: hover) {
+  .btn-primary:hover { background: var(--accent-hover); color: var(--accent-on); }
+  .btn-secondary:hover { border-color: #3A4866; color: var(--fg); }
+  .btn-ghost:hover { background: var(--surface-warm); color: var(--fg); }
+}
+
+/* ---------- Needs you ---------- */
+.ny-list { list-style: none; margin: 0; padding: 0; }
+.ny { padding: var(--space-4); border-top: 1px solid var(--border-soft); display: flex; flex-direction: column; gap: var(--space-2); animation: fade-in var(--motion-base) var(--ease-standard); }
+.ny:first-child { border-top: 0; }
+.tag {
+  display: inline-flex; align-items: center; align-self: flex-start; height: 22px; padding: 0 8px; border-radius: var(--radius-sm);
+  font-size: var(--text-xs); font-weight: 600; white-space: nowrap; letter-spacing: .01em;
+}
+.tag.k-approve { background: var(--tag-estimate-bg); color: var(--tag-estimate-fg); }
+.tag.k-decide  { background: var(--kind-decide-bg); color: var(--kind-decide-fg); }
+.tag.k-blocked { background: var(--kind-decide-bg); color: var(--danger); }
+.tag.k-waiting { background: var(--kind-waiting-bg); color: var(--kind-waiting-fg); }
+.tag.k-review  { background: var(--kind-review-bg); color: var(--kind-review-fg); }
+.ny-head { display: grid; gap: 2px; }
+.ny-title { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--fg); }
+.ny-meta { display: block; font-size: var(--text-sm); color: var(--muted); }
+.ny-meta .mono { color: var(--fg-2); font-size: var(--text-xs); }
+.quote-wrap { display: grid; gap: 0; }
+.quote {
+  margin: 0; padding: var(--space-2) var(--space-3); border-radius: 8px;
+  background: var(--bg); border: 1px solid var(--border-soft);
+  color: var(--fg-2); font-size: var(--text-base); line-height: 1.5;
+}
+.quote::before { content: "\201C"; color: var(--muted); }
+.quote::after { content: "\201D"; color: var(--muted); }
+.quote code { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--fg); background: var(--surface-warm); padding: 1px 5px; border-radius: 4px; }
+.quote-toggle { align-self: start; justify-self: start; min-height: var(--touch); padding: 0 var(--space-2); margin-left: calc(var(--space-2) * -1); font-size: var(--text-base); color: var(--fg-2); }
+.ny-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); margin-top: var(--space-1); }
+.ny-actions.single { grid-template-columns: minmax(0, 1fr); }
+.ny-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-1); }
+.ny-choice .lbl { grid-column: 1 / -1; font-size: var(--text-base); color: var(--fg-2); }
+.ny-choice .cancel { grid-column: 1 / -1; }
+.ny.done { flex-direction: row; align-items: center; gap: var(--space-3); padding-block: var(--space-2); }
+.ny.done .tag { align-self: center; }
+.ny-done-body { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
+.ny-done-body .ny-title { font-size: var(--text-base); font-weight: 500; color: var(--muted); }
+.ny-result { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--success); }
+.ny-result .od-icon { --od-icon-size: 14px; }
+.empty { padding: var(--space-6) var(--space-4); color: var(--fg-2); font-size: var(--text-base); }
+.empty strong { display: block; color: var(--fg); font-weight: 600; margin-bottom: 2px; }
+
+/* ---------- Live agents ---------- */
+.live-list { list-style: none; margin: 0; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.agent-card { background: var(--surface-warm); border: 1px solid var(--border-soft); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: 6px; }
+.agent-top { display: flex; align-items: center; gap: var(--space-2); }
+.chip { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-2); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1px 6px; flex: none; }
+.agent-top .proj { font-weight: 600; font-size: var(--text-lg); flex: 1 1 auto; min-width: 0; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; flex: none; }
+.status.working { color: var(--live); }
+.status.approval { color: var(--warn); }
+.status.idle { color: var(--muted); }
+.agent-doing { color: var(--fg-2); font-size: var(--text-base); }
+.agent-meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.health { padding: var(--space-3) var(--space-4) var(--space-4); display: grid; gap: var(--space-2); border-top: 1px solid var(--border-soft); }
+.eyebrow { font-size: var(--text-xs); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+.health-bar { display: flex; gap: 2px; height: 6px; border-radius: var(--radius-pill); overflow: hidden; }
+.health-bar span { display: block; min-width: 6px; }
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); color: var(--fg-2); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend b { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+/* ---------- Bottom tab bar ---------- */
+.tabbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: var(--tabbar-h); background: var(--bg); border-top: 1px solid var(--border); }
+.tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: var(--tabbar-h); min-width: var(--touch); padding: 0; border: 0; background: transparent; cursor: pointer;
+  font-size: var(--text-xs); font-weight: 500; color: var(--muted);
+}
+.tab .od-icon { --od-icon-size: 16px; }
+.tab[aria-current="page"], .tab[aria-expanded="true"] { color: var(--fg); }
+.tab[aria-current="page"] .od-icon, .tab[aria-expanded="true"] .od-icon { color: var(--accent); }
+.tab-badge {
+  position: absolute; top: 6px; left: calc(50% + 6px);
+  min-width: 18px; height: 16px; padding: 0 5px; border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.tab-badge.warn { background: var(--tag-estimate-bg); color: var(--warn); }
+.tab-badge.live { background: var(--kind-review-bg); color: var(--live); }
+
+/* ---------- More sheet ---------- */
+.scrim { position: absolute; inset: 0; z-index: 30; background: rgba(8, 11, 20, .72); opacity: 0; transition: opacity var(--motion-base) var(--ease-standard); }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 31;
+  background: var(--surface); border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: var(--space-2) var(--pad) var(--space-4); display: grid; gap: var(--space-2);
+  transform: translateY(16px); opacity: 0;
+  transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) var(--ease-standard);
+}
+.sp.sheet-open .scrim { opacity: 1; }
+.sp.sheet-open .sheet { transform: none; opacity: 1; }
+.sheet-grip { justify-self: center; width: 36px; height: 4px; border-radius: var(--radius-pill); background: var(--border); }
+.sheet-head { display: flex; align-items: center; gap: var(--space-2); }
+.sheet-head h2 { margin: 0; flex: 1 1 auto; font-size: var(--text-2xl); font-weight: 600; }
+.sheet-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.sheet-link { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-3); border-radius: 10px; font-weight: 500; color: var(--fg); background: var(--surface-warm); }
+.sheet-link .od-icon { --od-icon-size: 16px; color: var(--muted); }
+.sheet-link .go { margin-left: auto; color: var(--muted); }
+@media (hover: hover) { .sheet-link:hover { background: #1D2740; } }
+
+/* ---------- Toast ---------- */
+.toast-wrap { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(var(--tabbar-h) + var(--space-3)); z-index: 20; pointer-events: none; }
+.toast {
+  display: flex; align-items: center; gap: var(--space-2);
+  background: var(--surface-warm); border: 1px solid var(--border); border-radius: var(--radius-md);
+  box-shadow: var(--elev-raised); padding: var(--space-3) var(--space-4); color: var(--fg); font-size: var(--text-base);
+  opacity: 0; transition: opacity var(--motion-base) var(--ease-standard);
+}
+.toast.show { opacity: 1; }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sp *, .sp *::before, .sp *::after { animation: none !important; transition: none !important; }
+  .sheet { transform: none; }
+}
+  </style>
+</head>
+<body>
+  <div class="phone-frame" data-phone-shell data-platform="neutral">
+    <span class="hardware-button volume" aria-hidden="true"></span>
+    <span class="hardware-button power" aria-hidden="true"></span>
+
+    <section class="phone-screen" data-phone-screen>
+      <main class="phone-content" data-phone-content>
+        <!-- APP CONTENT START: replace everything inside this sample wrapper with the product. -->
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+          <defs>
+            <symbol id="i-overview" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></symbol>
+            <symbol id="i-sessions" viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M4.5 6.5 6.5 8l-2 1.5M8.5 10h3"/></symbol>
+            <symbol id="i-tasks" viewBox="0 0 16 16"><rect x="2.25" y="2.25" width="11.5" height="11.5" rx="2"/><path d="m5.25 8.25 2 2 3.75-4.5"/></symbol>
+            <symbol id="i-analytics" viewBox="0 0 16 16"><path d="M2.5 13.5h11M4.5 11V7.5M8 11V4M11.5 11V6"/></symbol>
+            <symbol id="i-settings" viewBox="0 0 16 16"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></symbol>
+            <symbol id="i-check" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></symbol>
+            <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></symbol>
+            <symbol id="i-chevron" viewBox="0 0 16 16"><path d="m6 3.5 4.5 4.5L6 12.5"/></symbol>
+            <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".9"/><circle cx="8" cy="8" r=".9"/><circle cx="12.5" cy="8" r=".9"/></symbol>
+            <symbol id="i-terminal" viewBox="0 0 16 16"><path d="m3 4.5 3 3.5-3 3.5M8 11.5h5"/></symbol>
+            <symbol id="i-close" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+          </defs>
+        </svg>
+
+        <div class="sp od-screen" id="app">
+          <header class="top">
+            <h1>Overview</h1>
+            <time class="clock" id="clock" datetime="2026-12-01T19:42">19:42</time>
+            <span class="pill-live" role="status" aria-label="3 live agents"><span class="dot working pulse" aria-hidden="true"></span>3 live</span>
+          </header>
+
+          <div class="od-scroll" id="scroll">
+            <div class="body">
+              <section aria-labelledby="needs-h">
+                <div class="sec-head">
+                  <h2 id="needs-h">Needs you</h2>
+                  <span class="count warn" data-bind="needs-count">5</span>
+                </div>
+                <div class="panel">
+                  <ul class="ny-list" id="needs"></ul>
+                  <div class="empty" id="needs-empty" hidden><strong>Nothing needs you right now</strong>Approvals, decisions and blockers from your agents will appear here.</div>
+                </div>
+              </section>
+
+              <section aria-labelledby="live-h">
+                <div class="sec-head">
+                  <h2 id="live-h">Live agents</h2>
+                  <span class="count live">3</span>
+                </div>
+                <div class="panel">
+                  <ul class="live-list" id="live"></ul>
+                  <div class="health">
+                    <p class="eyebrow" id="health-h">Agent health today</p>
+                    <div class="health-bar" id="health-bar" role="img"></div>
+                    <ul class="legend" id="health-legend" aria-labelledby="health-h"></ul>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <nav class="tabbar" aria-label="Sections">
+            <a class="tab" href="overview-phone.html" aria-current="page">
+              <svg class="od-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-overview"/></svg>
+              <span>Overview</span>
+              <span class="tab-badge warn" data-bind="needs-count" aria-label="5 need you">5</span>
+            </a>
+            <a class="tab" href="sessions.html">
+              <svg class="od-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sessions"/></svg>
+              <span>Sessions</span>
+              <span class="tab-badge live" aria-label="3 live">3</span>
+            </a>
+            <a class="tab" href="tasks.html">
+              <svg class="od-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-tasks"/></svg>
+              <span>Tasks</span>
+            </a>
+            <button type="button" class="tab" id="more-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet">
+              <svg class="od-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-more"/></svg>
+              <span>More</span>
+            </button>
+          </nav>
+
+          <div class="toast-wrap" aria-live="polite" aria-atomic="true"><div class="toast" id="toast" role="status"></div></div>
+
+          <div class="scrim" id="scrim" hidden></div>
+          <div class="sheet" id="more-sheet" role="dialog" aria-modal="true" aria-labelledby="more-h" hidden>
+            <span class="sheet-grip" aria-hidden="true"></span>
+            <div class="sheet-head">
+              <h2 id="more-h">More</h2>
+              <button type="button" class="btn btn-ghost od-touch" id="more-close" aria-label="Close">
+                <svg class="od-icon" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </div>
+            <ul class="sheet-list">
+              <li><a class="sheet-link" href="analytics.html">
+                <svg class="od-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-analytics"/></svg>
+                <span>Analytics</span>
+                <svg class="od-icon go" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </a></li>
+              <li><a class="sheet-link" href="settings.html">
+                <svg class="od-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-settings"/></svg>
+                <span>Settings</span>
+                <svg class="od-icon go" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </a></li>
+            </ul>
+          </div>
+        </div>
+        <!-- APP CONTENT END -->
+      </main>
+
+      <div class="status-bar" aria-hidden="true">
+        <span class="status-time" id="status-time">19:42</span>
+        <span class="status-cutout-zone"></span>
+        <span class="status-icons">
+          <svg class="connectivity" viewBox="0 0 15 12"><path d="M1.5 10.5v-2m4 2v-4.5m4 4.5v-7m4 7v-9"/></svg>
+          <svg class="wifi" viewBox="0 0 16 12"><path d="M1.5 4.7a9.2 9.2 0 0 1 13 0M4.2 7.3a5.4 5.4 0 0 1 7.6 0M6.9 10a1.55 1.55 0 0 1 2.2 0"/></svg>
+          <svg class="battery" viewBox="0 0 20 11"><rect x=".75" y="1.25" width="16.5" height="8.5" rx="2"/><path d="M18.5 4v3M3.2 3.4h10.4v4.2H3.2z" fill="currentColor" stroke="none"/></svg>
+        </span>
+      </div>
+      <div class="camera-dot" aria-hidden="true"></div>
+      <div class="gesture-indicator" aria-hidden="true"></div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------- Data (verbatim from the Session Pulse demo JSON) ---------- */
+  const DATA = {
+    now: "2026-12-01T19:42:00",
+    needs: [
+      { id: "n1", kind: "Approve", cls: "k-approve", title: "Codex wants to run the database migration on staging", project: "billing-service", agent: "codex", when: "waiting 4 min", quote: "Run `alembic upgrade head` against staging? This changes the invoices table.", action: "Open terminal", result: "Handled" },
+      { id: "n2", kind: "Decide", cls: "k-decide", title: "Choose the rate limit: 100 or 300 requests per minute per key", project: "orders-api", agent: "claude", when: "1 h ago", quote: "Both limits passed the load test; 300 matches what the two largest customers send at peak.", action: "Decide",
+        choices: ["100 per minute", "300 per minute"], prompt: "Set the limit to" },
+      { id: "n3", kind: "Blocked", cls: "k-blocked", title: "Staging VPC move is blocked on the NAT gateway quota", project: "infra-terraform", agent: "claude", when: "from the handoff, 2 h ago", quote: "The move needs 4 more NAT gateways; the quota ticket is still open.", action: "Mark unblocked", result: "Marked unblocked" },
+      { id: "n4", kind: "Waiting 6d", cls: "k-waiting", title: "Finance to confirm September revenue after the backfill", project: "data-pipeline", agent: "claude", when: "asked Nov 25", quote: "Totals changed by 0.4% once late events were included.", action: "Nudge or close",
+        choices: ["Nudge", "Close"], prompt: "Choose one" },
+      { id: "n5", kind: "Review", cls: "k-review", title: "4 new tasks detected in today's sessions", project: "3 projects", agent: "claude, codex", when: "today", quote: "Accept the ones worth doing; dismissing one teaches later reads what to skip.", action: "Review", href: "tasks.html#detected", noSession: true }
+    ],
+    live: [
+      { agent: "claude", project: "orders-api", status: "Working", tone: "working", doing: "Running the load test for the 300 per minute limit", runtime: "1 h 36 m", tokens: "2.4M", subagents: 2 },
+      { agent: "codex", project: "billing-service", status: "Needs approval", tone: "approval", doing: "Waiting to run the staging migration", runtime: "22 m", tokens: "610k", subagents: 0 },
+      { agent: "claude", project: "infra-terraform", status: "Idle", tone: "idle", doing: "Plan for the VPC move is written; waiting for the next prompt", runtime: "41 m", tokens: "1.0M", subagents: 1 }
+    ],
+    health: [
+      { label: "Working", n: 1, color: "var(--live)" },
+      { label: "Approval", n: 1, color: "var(--warn)" },
+      { label: "Idle", n: 1, color: "var(--muted)" },
+      { label: "Ended", n: 14, color: "var(--ended)" },
+      { label: "Failed", n: 1, color: "var(--danger)" }
+    ]
+  };
+
+  /* ---------- State ---------- */
+  const state = { needs: {}, expanded: {} };   // needs: id -> { mode: "open" | "choosing" | "done", result? }
+  DATA.needs.forEach(n => { state.needs[n.id] = { mode: "open" }; });
+
+  /* ---------- Helpers ---------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const withCode = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+  const icon = id => `<svg class="od-icon" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#${id}"/></svg>`;
+  const openNeeds = () => DATA.needs.filter(n => state.needs[n.id].mode !== "done");
+  const byId = id => DATA.needs.find(n => n.id === id);
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const el = $("#toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  /* ---------- Needs you ---------- */
+  function needRow(n) {
+    const st = state.needs[n.id];
+
+    if (st.mode === "done") {
+      return `<li class="ny done" data-id="${n.id}">
+        <span class="tag ${n.cls}">${esc(n.kind)}</span>
+        <div class="ny-done-body">
+          <span class="ny-title od-truncate">${esc(n.title)}</span>
+          <span class="ny-result">${icon("i-check")}${esc(st.result)}</span>
+        </div>
+        <button type="button" class="btn btn-ghost od-fixed" data-undo="${n.id}">Undo</button>
+      </li>`;
+    }
+
+    const primary = n.href
+      ? `<a class="btn btn-primary" href="${n.href}" data-review="${n.id}">${esc(n.action)}${icon("i-arrow")}</a>`
+      : `<button type="button" class="btn btn-primary" data-act="${n.id}" aria-expanded="${n.choices ? String(st.mode === "choosing") : "false"}">${n.id === "n1" ? icon("i-terminal") : ""}${esc(n.action)}</button>`;
+    const sessionLink = n.noSession ? "" :
+      `<a class="btn btn-secondary" href="sessions.html#${encodeURIComponent(n.project)}">Open session</a>`;
+
+    const choice = st.mode === "choosing" && n.choices
+      ? `<div class="ny-choice" role="group" aria-label="${esc(n.action)}">
+          <span class="lbl">${esc(n.prompt)}</span>
+          ${n.choices.map((c, i) => `<button type="button" class="btn btn-secondary" data-choose="${n.id}" data-choice="${i}">${esc(c)}</button>`).join("")}
+          <button type="button" class="btn btn-ghost cancel" data-cancel="${n.id}">Cancel</button>
+        </div>` : "";
+
+    const expanded = !!state.expanded[n.id];
+    return `<li class="ny" data-id="${n.id}">
+      <span class="tag ${n.cls}">${esc(n.kind)}</span>
+      <div class="ny-head">
+        <span class="ny-title">${esc(n.title)}</span>
+        <span class="ny-meta">${esc(n.project)} · <span class="mono">${esc(n.agent)}</span> · ${esc(n.when)}</span>
+      </div>
+      <div class="quote-wrap">
+        <blockquote class="quote${expanded ? "" : " od-clamp-2"}" id="q-${n.id}"><span class="sr-only">From the session: </span>${withCode(n.quote)}</blockquote>
+        <button type="button" class="btn btn-ghost quote-toggle" data-quote="${n.id}" aria-controls="q-${n.id}" aria-expanded="${expanded}" hidden>${expanded ? "Show less" : "Show quote"}</button>
+      </div>
+      ${choice || `<div class="ny-actions${sessionLink ? "" : " single"}">${primary}${sessionLink}</div>`}
+    </li>`;
+  }
+
+  /* Show the quote toggle only where the two-line clamp actually hides text */
+  function syncQuoteToggles() {
+    $$(".quote-toggle").forEach(btn => {
+      const id = btn.dataset.quote;
+      const q = document.getElementById("q-" + id);
+      if (!q) return;
+      btn.hidden = !(state.expanded[id] || q.scrollHeight > q.clientHeight + 1);
+    });
+  }
+
+  function renderNeedsCount() {
+    const n = openNeeds().length;
+    $$('[data-bind="needs-count"]').forEach(el => {
+      el.textContent = String(n);
+      if (el.classList.contains("tab-badge")) {
+        el.setAttribute("aria-label", `${n} need you`);
+        el.hidden = n === 0;
+      }
+    });
+  }
+
+  function renderNeeds() {
+    $("#needs").innerHTML = DATA.needs.map(needRow).join("");
+    $("#needs-empty").hidden = openNeeds().length > 0;
+    renderNeedsCount();
+    syncQuoteToggles();
+  }
+
+  function rerenderNeeds(id, preferSelector) {
+    renderNeeds();
+    const row = $(`.ny[data-id="${id}"]`);
+    const target = (row && preferSelector ? row.querySelector(preferSelector) : null)
+      || (row ? row.querySelector("button:not([hidden]), a") : null)
+      || $("#needs-h");
+    if (target) target.focus();
+  }
+
+  function markDone(n, result) {
+    state.needs[n.id] = { mode: "done", result };
+    rerenderNeeds(n.id, "[data-undo]");
+    toast(`${result} · ${n.project}`);
+  }
+
+  $("#needs").addEventListener("click", e => {
+    const t = e.target.closest("button, a");
+    if (!t) return;
+
+    if (t.dataset.quote) {
+      const id = t.dataset.quote;
+      state.expanded[id] = !state.expanded[id];
+      rerenderNeeds(id, "[data-quote]");
+      return;
+    }
+    if (t.dataset.act) {
+      const n = byId(t.dataset.act);
+      if (n.choices) {
+        state.needs[n.id].mode = state.needs[n.id].mode === "choosing" ? "open" : "choosing";
+        rerenderNeeds(n.id, state.needs[n.id].mode === "choosing" ? "[data-choose]" : "[data-act]");
+      } else {
+        markDone(n, n.result);
+      }
+      return;
+    }
+    if (t.dataset.choose) {
+      const n = byId(t.dataset.choose);
+      const choice = n.choices[Number(t.dataset.choice)];
+      markDone(n, n.id === "n2" ? `Decided: ${choice}` : (choice === "Nudge" ? "Nudged" : "Closed"));
+      return;
+    }
+    if (t.dataset.cancel) {
+      state.needs[t.dataset.cancel].mode = "open";
+      rerenderNeeds(t.dataset.cancel, "[data-act]");
+      return;
+    }
+    if (t.dataset.undo) {
+      state.needs[t.dataset.undo] = { mode: "open" };
+      rerenderNeeds(t.dataset.undo, "[data-act], [data-review]");
+      toast("Restored to Needs you");
+    }
+  });
+
+  /* ---------- Live agents + health ---------- */
+  function renderLive() {
+    $("#live").innerHTML = DATA.live.map(a => `<li class="agent-card">
+      <div class="agent-top">
+        <span class="chip">${esc(a.agent)}</span>
+        <span class="proj od-truncate">${esc(a.project)}</span>
+        <span class="status ${a.tone}"><span class="dot ${a.tone}${a.tone === "working" ? " pulse" : ""}" aria-hidden="true"></span>${esc(a.status)}</span>
+      </div>
+      <div class="agent-doing">${esc(a.doing)}</div>
+      <div class="agent-meta"><span class="od-nowrap">${esc(a.runtime)}</span> · <span class="od-nowrap">${esc(a.tokens)} tokens</span> · <span class="od-nowrap">${a.subagents} ${a.subagents === 1 ? "subagent" : "subagents"}</span></div>
+    </li>`).join("");
+  }
+
+  function renderHealth() {
+    const total = DATA.health.reduce((s, h) => s + h.n, 0);
+    const bar = $("#health-bar");
+    bar.innerHTML = DATA.health.map(h => `<span style="flex:${h.n} 1 0;background:${h.color}"></span>`).join("");
+    bar.setAttribute("aria-label", "Agent sessions today: " + DATA.health.map(h => `${h.label.toLowerCase()} ${h.n}`).join(", ") + ` of ${total}`);
+    $("#health-legend").innerHTML = DATA.health.map(h =>
+      `<li><span class="dot" style="background:${h.color}" aria-hidden="true"></span>${esc(h.label)} <b>${h.n}</b></li>`).join("");
+  }
+
+  /* ---------- More sheet ---------- */
+  const app = $("#app");
+  const sheet = $("#more-sheet");
+  const scrim = $("#scrim");
+  const moreBtn = $("#more-btn");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let closeTimer = 0;
+
+  function openSheet() {
+    clearTimeout(closeTimer);
+    sheet.hidden = false;
+    scrim.hidden = false;
+    moreBtn.setAttribute("aria-expanded", "true");
+    requestAnimationFrame(() => {
+      app.classList.add("sheet-open");
+      const first = sheet.querySelector(".sheet-link");
+      if (first) first.focus();
+    });
+  }
+  function closeSheet() {
+    if (sheet.hidden) return;
+    app.classList.remove("sheet-open");
+    moreBtn.setAttribute("aria-expanded", "false");
+    const done = () => { sheet.hidden = true; scrim.hidden = true; };
+    if (reduced.matches) done(); else closeTimer = setTimeout(done, 140);
+    moreBtn.focus();
+  }
+  moreBtn.addEventListener("click", () => (sheet.hidden ? openSheet() : closeSheet()));
+  $("#more-close").addEventListener("click", closeSheet);
+  scrim.addEventListener("click", closeSheet);
+  sheet.addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.preventDefault(); closeSheet(); return; }
+    if (e.key !== "Tab") return;
+    const items = $$("a, button", sheet);
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+
+  /* ---------- Clock (starts at the dataset's "now") ---------- */
+  const start = new Date(DATA.now).getTime();
+  const t0 = performance.now();
+  const clock = $("#clock");
+  const statusTime = $("#status-time");
+  const pad = n => String(n).padStart(2, "0");
+  function tick() {
+    const d = new Date(start + (performance.now() - t0));
+    const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    if (clock) { clock.textContent = hm; clock.setAttribute("datetime", `2026-12-01T${hm}`); }
+    if (statusTime) statusTime.textContent = hm;
+  }
+
+  /* ---------- Init ---------- */
+  renderNeeds();
+  renderLive();
+  renderHealth();
+  tick();
+  setInterval(tick, 5000);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncQuoteToggles);
+  window.addEventListener("resize", syncQuoteToggles);
+})();
+</script>
+</body>
+</html>

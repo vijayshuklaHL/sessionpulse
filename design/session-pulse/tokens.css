@@ -1,0 +1,74 @@
+/* design/session-pulse/tokens.css
+ * Session Pulse: dark, status-first developer infrastructure.
+ * Light theme values are in DESIGN.md, section 2.
+ */
+
+:root {
+  --bg: #080B14;
+  --surface: #101626;
+  --surface-warm: #171F32;
+  --fg: #F4F6FC;
+  --fg-2: #C4CBDA;
+  --muted: #8995AD;
+  --meta: #40D9FF;
+  --border: #25314A;
+  --border-soft: #1C2539;
+  --accent: #8B7CFF;
+  --accent-on: #0B0820;
+  --accent-hover: color-mix(in oklab, var(--accent), white 10%);
+  --accent-active: color-mix(in oklab, var(--accent), black 10%);
+  --success: #35D399;
+  --warn: #FFB547;
+  --danger: #FF667A;
+  --font-display: Inter, system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-lg: 14px;
+  --text-xl: 16px;
+  --text-2xl: 18px;
+  --text-3xl: 28px;
+  --text-4xl: 32px;
+  --leading-body: 1.45;
+  --leading-tight: 1.15;
+  --tracking-display: -0.01em;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --section-y-desktop: 24px;
+  --section-y-tablet: 20px;
+  --section-y-phone: 16px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 20px 60px rgba(0, 0, 0, 0.45);
+  --focus-ring: 0 0 0 3px rgba(139, 124, 255, 0.45);
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --container-max: 1440px;
+  --container-gutter-desktop: 32px;
+  --container-gutter-tablet: 24px;
+  --container-gutter-phone: 16px;
+
+  /* Session Pulse extensions */
+  --live: #40D9FF;
+  --tag-fact-bg: #10322A;   --tag-fact-fg: #35D399;
+  --tag-summary-bg: #262046; --tag-summary-fg: #B4AAFF;
+  --tag-estimate-bg: #3A2E14; --tag-estimate-fg: #FFB547;
+  --kind-decide-bg: #3A1E26;  --kind-decide-fg: #FF8A9B;
+  --kind-review-bg: #11303A;  --kind-review-fg: #40D9FF;
+  --kind-waiting-bg: #262046; --kind-waiting-fg: #B4AAFF;
+  --sidebar-w: 232px;
+  --control-h: 38px;
+}
