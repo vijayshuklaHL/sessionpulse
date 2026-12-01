@@ -357,6 +357,23 @@ a:hover { text-decoration: underline; }
 .need { --c: var(--other); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center;
   padding: 11px 14px 11px 16px; border-radius: 10px; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--c); }
 .need:hover { background: color-mix(in srgb, var(--surface-2) 80%, var(--c)); }
+.need.hero { padding: 16px 18px 16px 20px; background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 60%), var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, var(--border)); }
+.need.hero .t { font-size: 16px; -webkit-line-clamp: 3; }
+.need.hero .q { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13px; }
+.need.hero .acts .b1, .need.hero .acts .b2 { padding: 8px 16px; font-size: 13px; }
+.next-up { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--c); margin-bottom: 6px; }
+.need.fresh { animation: rise .32s cubic-bezier(.2, 0, 0, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.agent { position: relative; overflow: hidden; }
+.agent.working { border-color: color-mix(in srgb, var(--busy) 35%, var(--border)); }
+.agent .beat { position: absolute; right: 14px; bottom: 10px; width: 96px; height: 16px; opacity: .6; pointer-events: none; }
+.agent.working .meta2 { padding-right: 110px; }
+.agent .beat path { fill: none; stroke: var(--busy); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 150; animation: beat 2.4s linear infinite; }
+@keyframes beat { from { stroke-dashoffset: 150; } to { stroke-dashoffset: -150; } }
+@media (prefers-reduced-motion: reduce) { .need.fresh, .agent .beat path { animation: none; } }
 .n-decide { --c: var(--crit); } .n-blocked { --c: var(--warn); } .n-wait { --c: var(--series-7); } .n-review { --c: var(--live); }
 .need .nt { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .need .nt .tagk { flex: none; font-size: 10.5px; padding: 1px 7px; }
@@ -695,10 +712,14 @@ function renderKpis(sessions) {
 const DAY = 86400e3, WAIT_DAYS = 3, NEEDS_SHOWN = 8;
 const lastDays = n => { const out = [], d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - (n-1));
   for (let i = 0; i < n; i++) { out.push(dkey(d)); d.setDate(d.getDate()+1); } return out; };
+let sparkN = 0;
 const spark = (vals, c) => { if (vals.length < 2 || !vals.some(v => v)) return "";
-  const mx = Math.max(...vals), mn = Math.min(...vals);
+  const mx = Math.max(...vals), mn = Math.min(...vals), id = "sg" + (sparkN++ % 64);
   const pts = vals.map((v, i) => `${(i*120/(vals.length-1)).toFixed(1)},${(22 - (v-mn)/((mx-mn) || 1)*20).toFixed(1)}`).join(" ");
-  return `<svg viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`; };
+  return `<svg viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${c}" stop-opacity=".28"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="0,24 ${pts} 120,24" fill="url(#${id})"/>
+    <polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`; };
 const sessionOf = id => DATA.sessions.find(s => s.id === id);
 const goalOf = s => briefOf(s)?.brief?.goal || s.title || s.first_prompt || "—";
 const resumeOf = s => `cd ${s.cwd} && claude --resume ${s.id}`;
@@ -727,8 +748,11 @@ function needsItems() {
 const needsCount = ns => ns.reduce((a, n) => a + (n.review ? n.review.length : 1), 0);
 const NEED_TYPES = [["review", "Review"], ["decide", "Decide"], ["blocked", "Blocked"], ["wait", "Waiting"]];
 let NEEDF = "";
-function needRow(n) {
-  const row = (type, tag, title, meta, quote, acts) => `<li class="need n-${type}"><div style="min-width:0">
+const SEEN = new Set();  // rows already shown, so only new ones ease in
+function needRow(n, hero) {
+  const key = n.review ? "review" : n.s ? "s:" + n.s.id : n.i.id, fresh = !SEEN.has(key); SEEN.add(key);
+  const row = (type, tag, title, meta, quote, acts) => `<li class="need n-${type}${hero ? " hero" : ""}${fresh ? " fresh" : ""}"><div style="min-width:0">
+      ${hero ? `<div class="next-up">Next up</div>` : ""}
       <div class="nt"><span class="tagk ${type}">${esc(tag)}</span><span class="t" title="${esc(title)}">${esc(title)}</span></div>
       <div class="m">${meta}</div>${quote ? `<span class="q" title="${esc(quote)}">${esc(quote)}</span>` : ""}</div>
     <div class="acts">${acts}</div></li>`;
@@ -765,7 +789,8 @@ function renderOverview(needs) {
   $("#needs-filter").innerHTML = needs.length ? `<button data-nf="" aria-pressed="${!NEEDF}">All</button>` + NEED_TYPES.filter(([t]) => counts[t])
     .map(([t, l]) => `<button data-nf="${t}" aria-pressed="${NEEDF === t}">${l}<b>${counts[t]}</b></button>`).join("") : "";
   const shown = needs.filter(x => !NEEDF || x.tag === NEEDF);
-  $("#needs").innerHTML = shown.slice(0, NEEDS_SHOWN).map(needRow).join("")
+  const hero = shown.findIndex(n => !n.review);  // the first real item gets the large card; the review reminder stays a row
+  $("#needs").innerHTML = shown.slice(0, NEEDS_SHOWN).map((n, k) => needRow(n, k === hero)).join("")
     + (shown.length > NEEDS_SHOWN ? `<li><a class="more" href="#/tasks/board">${shown.length - NEEDS_SHOWN} more on the board →</a></li>` : "")
     || `<li class="empty2">Nothing is waiting on you. Decisions, waits older than ${WAIT_DAYS} days and blockers from session summaries show up here.</li>`;
   renderLive(); renderHandoffs(); renderActivity();
@@ -776,7 +801,7 @@ function renderLive() {
   $("#live").innerHTML = live.length ? live.map(s => {
     const L = s.live || {}, started = L.startedAt || Date.parse(s.start), working = s.state === "busy", b = briefOf(s)?.brief;
     const doing = b?.next ? "Next: " + b.next : s.last_prompt ? "“" + s.last_prompt + "”" : "";
-    return `<a class="agent" href="#/session/${esc(s.id)}"><div class="top"><span class="p" title="${esc(s.cwd)}">${esc(s.project)}</span>
+    return `<a class="agent${working ? " working" : ""}" href="#/session/${esc(s.id)}">${working ? `<svg class="beat" viewBox="0 0 120 20" aria-hidden="true"><path d="M0 10 H38 L44 6 L50 15 L56 2 L62 18 L68 8 L72 10 H120"/></svg>` : ""}<div class="top"><span class="p" title="${esc(s.cwd)}">${esc(s.project)}</span>
       <span class="st ${working ? "busy" : "idle"}"><span class="dot"></span>${working ? "Working" : "Idle"}</span></div>
       ${doing ? `<div class="doing">${esc(doing)}</div>` : ""}
       <div class="meta2">${dur(Date.now() - started)} · ${fmtN(tokTotal(s.usage))} tokens · ${s.agents || 0} subagent${s.agents === 1 ? "" : "s"}${L.updatedAt ? " · changed " + ago(L.updatedAt) : ""}</div></a>`;
