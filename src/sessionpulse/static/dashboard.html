@@ -729,7 +729,7 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
   <section class="panel"><div class="ph"><h2>Follow-ups from sessions</h2></div><div id="set-fu"></div></section>
   <section class="panel"><div class="ph"><h2>Briefing</h2></div>
     <label class="check"><input type="checkbox" id="set-autobrief"> Show a briefing the first time I open the dashboard each day</label>
-    <p class="sub" style="margin:8px 0 0">It is written from your own data, with no model call. <b>Brief me</b> reads it aloud with an on-device voice, so nothing is sent anywhere; without one it is shown as text. The name it uses comes from <code>call_me</code> in <code>~/.config/sessionpulse/config.toml</code>.</p></section>
+    <p class="sub" style="margin:8px 0 0">It is written from your own data, with no model call. <b>Brief me</b> reads it aloud with an on-device voice: the browser's own if it has one, otherwise this machine's speech service (speech-dispatcher), so nothing is sent anywhere. The name it uses comes from <code>call_me</code> in <code>~/.config/sessionpulse/config.toml</code>.</p></section>
   <section class="panel"><div class="ph"><h2>About</h2></div><dl class="kv" id="set-about"></dl></section>
 </section>
 </main>
@@ -1587,11 +1587,30 @@ function showBrief(lines) {
   $("#brief-lines").innerHTML = lines.map((t, k) => `<li data-k="${k}">${esc(t)}</li>`).join("");
   $("#brief-state").textContent = ""; $("#brief-note").hidden = true; BRIEF.hidden = false;
 }
+let SPEAK_RUN = 0;
+const markNow = k => { [...$("#brief-lines").children].forEach(li => li.classList.toggle("now", +li.dataset.k === k));
+  $("#brief-state").textContent = k < 0 ? "" : "speaking"; };
+async function speakHere() {  // Session Pulse speaks through the system's speech service, line by line
+  const run = ++SPEAK_RUN;
+  for (let k = 0; k < BRIEF_LINES.length && run === SPEAK_RUN && !BRIEF.hidden; k++) {
+    markNow(k);
+    try {
+      const r = await fetch("/api/speak", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: BRIEF_LINES[k]})});
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+    } catch (e) { note("Couldn't speak: " + e.message); break; }
+  }
+  if (run === SPEAK_RUN) markNow(-1);
+}
+function hushAll() {
+  SPEAK_RUN++;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  if (DATA?.speech) fetch("/api/speak", {method: "POST", headers: {"Content-Type": "application/json"}, body: '{"stop": true}'}).catch(() => {});
+}
 function speak() {
-  if (!("speechSynthesis" in window)) return note("This browser can't speak, so the briefing is shown as text.");
-  speechSynthesis.cancel();
-  const v = pickVoice();
-  if (!v) return note("No on-device voice is installed, so the briefing is shown as text (online voices would send it to a server).");
+  hushAll();
+  const v = "speechSynthesis" in window ? pickVoice() : null;
+  if (!v && DATA.speech) return speakHere();
+  if (!v) return note("No on-device voice: this browser offers only online voices, which would send the briefing to a server, and the system has no speech service (install speech-dispatcher).");
   const lines = [...$("#brief-lines").children];
   BRIEF_LINES.forEach((t, k) => { const u = new SpeechSynthesisUtterance(t);
     u.voice = v; u.lang = v.lang; u.rate = 1.03; u.pitch = 0.92;
@@ -1601,7 +1620,7 @@ function speak() {
 }
 const note = t => { $("#brief-note").textContent = t; $("#brief-note").hidden = false; };
 function brief(talk = true) { if (!DATA) return; showBrief(briefing()); if (talk) speak(); }
-const closeBrief = () => { BRIEF.hidden = true; if ("speechSynthesis" in window) speechSynthesis.cancel(); };
+const closeBrief = () => { BRIEF.hidden = true; hushAll(); markNow(-1); };
 $("#brief-btn").addEventListener("click", () => brief());
 $("#brief-play").addEventListener("click", speak);
 $("#brief-close").addEventListener("click", closeBrief);

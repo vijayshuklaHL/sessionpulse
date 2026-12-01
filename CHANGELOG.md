@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Brief me:** a spoken briefing of what's running, what needs you, what got done today and a setup check (follow-ups on, reads failing, reader warnings), written from your own data with no model call and read by an on-device voice; without one it is shown as text. Greets you by `call_me` from the config. Optional: a briefing (as text) the first time you open the dashboard each day.
+- Chrome on Linux offers only online voices, so when the browser has no on-device voice the server speaks the briefing through the system's speech service (speech-dispatcher, `spd-say`), line by line on this machine; closing the briefing stops it. New: `POST /api/speak`, protected like the to-do endpoint.
 - **Command bar** (`Ctrl+K` or `/`): jump to any page, session or task; mark Needs you items done, accept all new follow-ups, copy a resume command, switch theme, brief me. On the Overview, `J`/`K` move through Needs you, `D` marks done, `O` opens; `B` briefs.
 - **Jarvis theme:** a holographic HUD look (grid, corner brackets, rotating rings, scan line, glowing numbers); the Theme button now cycles dark, light and Jarvis.
 - Overview: the first item in Needs you is a large **Next up** card; new rows ease in; sparklines are filled; a working session's card shows a moving pulse.

@@ -11,6 +11,8 @@ Transcripts contain everything typed into Claude Code, so the server:
 """
 import hmac
 import json
+import shutil
+import subprocess
 from datetime import date
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -29,6 +31,25 @@ DENIED = b"""<!doctype html><meta charset="utf-8"><meta name="viewport" content=
 <h1 style="font-size:20px;margin:28px 0 8px">Session Pulse needs its access link</h1>
 <p style="color:#8695a5;margin:0">Open the dashboard from the panel icon, or run
 <code style="color:#eef0f2">sessionpulse open</code> in a terminal.</p></main>"""
+
+
+SPEAK_MAX = 600  # characters per line of the briefing
+
+
+def speaker():
+    """The system's speech service (speech-dispatcher), if installed. Chrome on Linux offers only online voices,
+    so the briefing is spoken here instead, on this machine, and the text never leaves it."""
+    return shutil.which("spd-say")
+
+
+def speak(text):
+    """Say one line and return when it has been spoken (or cancelled)."""
+    subprocess.run([speaker(), "-w", "-l", "en", "-t", "male1", "-r", "-5", "-p", "-15", "--", text],
+                   capture_output=True, timeout=120)
+
+
+def hush():
+    subprocess.run([speaker(), "-C"], capture_output=True, timeout=10)
 
 
 def make_handler(cfg: config.Config, tok: str):
@@ -89,6 +110,7 @@ def make_handler(cfg: config.Config, tok: str):
                 data["briefs"] = {k: v for k, v in followups.load_briefs(cfg).items() if k in ids}
                 data["version"] = __version__
                 data["call_me"] = cfg.call_me
+                data["speech"] = bool(speaker())
                 return self.send(200, json.dumps(data).encode(), "application/json")
             if url.path == "/api/excerpt":
                 return self.excerpt(parse_qs(url.query))
@@ -141,7 +163,8 @@ def make_handler(cfg: config.Config, tok: str):
                 return self.send(403, b"bad origin", "text/plain")
             if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
                 return self.send(415, b"expected application/json", "text/plain")
-            if urlparse(self.path).path != "/api/todos":
+            path = urlparse(self.path).path
+            if path not in ("/api/todos", "/api/speak"):
                 return self.send(404, b"not found", "text/plain")
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -149,11 +172,30 @@ def make_handler(cfg: config.Config, tok: str):
                 n = -1
             if not 0 < n <= 16384:
                 return self.send(413, b"bad length", "text/plain")
+            if path == "/api/speak":
+                return self.speak(self.rfile.read(n))
             try:
                 items = todos.apply(cfg, json.loads(self.rfile.read(n)))
             except ValueError as exc:
                 return self.send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
             self.send(200, json.dumps(items).encode(), "application/json")
+
+        def speak(self, raw):
+            """{"text": "..."} speaks one line and answers when it's done; {"stop": true} cancels."""
+            if not speaker():
+                return self.send(501, b'{"error": "no speech service (install speech-dispatcher)"}', "application/json")
+            try:
+                body = json.loads(raw)
+            except ValueError:
+                body = None
+            if isinstance(body, dict) and body.get("stop"):
+                hush()
+                return self.send(200, b"{}", "application/json")
+            text = body.get("text") if isinstance(body, dict) else None
+            if not isinstance(text, str) or not text.strip() or len(text) > SPEAK_MAX:
+                return self.send(400, b'{"error": "text: 1 to 600 characters"}', "application/json")
+            speak(" ".join(text.split()))
+            return self.send(200, b"{}", "application/json")
 
     return Handler
 

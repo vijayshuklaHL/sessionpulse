@@ -274,6 +274,22 @@ class ServerTests(Fixture):
         except urllib.error.HTTPError as e:
             return e.code, e.read()
 
+    def test_speak_runs_the_local_speech_service(self):
+        calls = []
+        with unittest.mock.patch.object(server, "speaker", return_value="/usr/bin/spd-say"), \
+             unittest.mock.patch("subprocess.run", side_effect=lambda cmd, **kw: calls.append(cmd)):
+            self.assertEqual(self.post({"text": "Good evening.  Two sessions are running."}, path="/api/speak")[0], 200)
+            self.assertEqual(self.post({"stop": True}, path="/api/speak")[0], 200)
+            self.assertEqual(self.post({"text": "x" * 601}, path="/api/speak")[0], 400)
+            self.assertEqual(self.post({"text": "hi"}, headers={"Content-Type": "text/plain"}, path="/api/speak")[0], 415)
+            self.assertEqual(self.post({"text": "hi"}, headers={"Origin": "http://evil.example"}, path="/api/speak")[0], 403)
+        self.assertEqual(calls[0][0], "/usr/bin/spd-say")
+        self.assertEqual(calls[0][-2:], ["--", "Good evening. Two sessions are running."])  # an argument, never a shell
+        self.assertEqual(calls[1], ["/usr/bin/spd-say", "-C"])
+        self.assertEqual(len(calls), 2)
+        with unittest.mock.patch.object(server, "speaker", return_value=None):
+            self.assertEqual(self.post({"text": "hi"}, path="/api/speak")[0], 501)
+
     def test_export_downloads_the_list(self):
         for text, project in (('=HYPERLINK("x")', "a"), ("ship it", "b")):
             todos.apply(self.cfg, {"op": "add", "text": text, "project": project})
