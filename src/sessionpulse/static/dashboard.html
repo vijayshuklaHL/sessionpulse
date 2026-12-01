@@ -578,7 +578,7 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
 #brain-src { margin-left: auto; max-width: 260px; }
 .brain-wrap { position: relative; border-radius: 12px; overflow: hidden;
   background: radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--live) 7%, transparent), transparent 70%); }
-#brain { display: block; cursor: crosshair; }
+#brain { display: block; cursor: grab; touch-action: none; }
 .brain-tip { position: absolute; z-index: 2; pointer-events: none; min-width: 160px; max-width: 220px; background: var(--surface-2);
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
 .brain-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--text-secondary); align-items: center; }
@@ -706,7 +706,7 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
   <div class="cols brain-cols">
     <section class="panel"><div class="ph"><h2>How Claude works</h2><select id="brain-src" aria-label="Which sessions"></select><span class="aside" id="brain-note"></span></div>
       <div class="brain-wrap" id="brain-wrap"><canvas id="brain" role="img" aria-label="Claude in the middle, linked to the tools, subagents, skills and MCP servers it used"></canvas><div class="brain-tip" id="brain-tip" hidden></div></div>
-      <div class="brain-leg"><span><i class="lg core"></i>Claude</span><span><i class="lg node"></i>projects, then the tools they used, then what they touched</span><span><i class="lg mcp"></i>MCP servers</span><span><i class="lg spike"></i>a call running through right now</span><span class="sub">Thicker branch = more calls. Hover a node to light up everything connected to it. The faint dots are decoration.</span></div></section>
+      <div class="brain-leg"><span><i class="lg core"></i>Claude</span><span><i class="lg node"></i>projects, then the tools they used, then what they touched</span><span><i class="lg mcp"></i>MCP servers</span><span><i class="lg spike"></i>a call running through right now</span><span class="sub">Bigger node = more connections; thicker link = more calls. Drag nodes, scroll to zoom, drag the background to pan, double-click to fit it all again.</span></div></section>
     <section class="panel"><div class="ph"><h2>Thoughts</h2><span class="aside">latest tool calls</span></div><ul class="feed thoughts" id="thoughts"></ul></section>
   </div>
 </section>
@@ -1739,8 +1739,8 @@ function brainSources() {
     .sort((a, b) => (b.end || "").localeCompare(a.end || ""));
   return [["", "All sessions in range"], ...live.map(s => [s.id, "● " + shortP(s.project) + " (running)"]), ...recent.slice(0, 8).map(s => [s.id, shortP(s.project) + " · " + fmtD(s.end)])];
 }
-// A mind map in four layers, everything wired to everything it touched:
-// Claude -> projects -> tools (one node per tool, shared by every project that used it) -> what they touched.
+// A graph like Obsidian's: everything Claude touched, wired together, laid out by a small physics simulation.
+// Claude -> projects -> tools (one node per tool or MCP server, shared) -> what they touched (files, commands, skills).
 const leafOf = r => r.tool.startsWith("mcp__") ? r.tool.split("__").pop() : (r.hint || "");
 function brainModel() {
   const src = BR.src ? DATA.sessions.filter(s => s.id === BR.src) : DATA.sessions.filter(inRange);
@@ -1752,74 +1752,74 @@ function brainModel() {
     for (const [n, c] of Object.entries(s.tool_names || {})) add(n, c);
     for (const [n, c] of Object.entries(s.agent_tools || {})) add(n, c);
     for (const r of s.recent_tools || []) { const label = leafOf(r); if (!label) continue;
-      const f = famOf(r.tool), l = L[f + "|" + label] ||= {id: "l:" + f + "|" + label, label, fam: f, count: 0}; l.count++; }
+      const f = famOf(r.tool), l = L[f + "|" + label] ||= {id: "l:" + f + "|" + label, label, fam: f, count: 0, by: {}};
+      l.count++; l.by[p.id] = 1; }
   }
   return {src, P, T, L};
 }
-function brainLayout() {
-  const {P, T, L} = brainModel(), C = brainColors(), w = BR.w, h = BR.h, cx = w / 2, cy = h / 2;
-  const projs = Object.values(P).filter(p => p.count).sort((a, b) => b.count - a.count).slice(0, 9), one = projs.length <= 1;
-  const R = Math.min(w, h) / 2 - 24, rLeaf = R * (one ? .86 : .95);
-  const sx = BR.sx = Math.max(1, Math.min(1.55, w / h, (w / 2 - 130) / rLeaf));  // stretch sideways, but keep leaf labels inside
-  const at = (a, r) => ({x: cx + Math.cos(a) * r * sx, y: cy + Math.sin(a) * r});
-  const core = {id: "core", kind: "core", label: one && projs[0] ? projs[0].label : "Claude", count: projs.reduce((a, p) => a + p.count, 0), ang: 0, rad: 0, x: cx, y: cy, color: C.live};
-  const nodes = [core], edges = [], byId = {core};
-  const link = (a, b, wt) => { const e = {a, b, w: wt}; edges.push(e); (a.kids ||= []).push(e); (b.ups ||= []).push(e); };
-  const rP = R * .34, rT = one ? R * .5 : R * .67, rL = rLeaf;
-  projs.forEach((p, i) => { const ang = -Math.PI / 2 + i * 2 * Math.PI / projs.length;
-    Object.assign(p, {kind: "proj", ang, rad: rP, ...at(ang, rP), color: C.proj(i)}); if (!one) { nodes.push(p); byId[p.id] = p; } });
+function brainLayout() {  // rebuild nodes and links from the data, keeping where existing nodes already are
+  const {P, T, L} = brainModel(), C = brainColors(), old = BR.byId || {};
+  const projs = Object.values(P).filter(p => p.count).sort((a, b) => b.count - a.count).slice(0, 12), one = projs.length <= 1;
+  const nodes = [], edges = [], byId = {}, keep = (n, x, y) => { const o = old[n.id];
+    Object.assign(n, o ? {x: o.x, y: o.y, vx: o.vx, vy: o.vy, fx: o.fx, fy: o.fy} : {x: x + (Math.random() - .5) * 40, y: y + (Math.random() - .5) * 40, vx: 0, vy: 0});
+    nodes.push(n); byId[n.id] = n; return n; };
+  const core = keep({id: "core", kind: "core", label: one && projs[0] ? projs[0].label : "Claude", count: projs.reduce((a, p) => a + p.count, 0), color: C.live}, 0, 0);
+  const link = (a, b, w, len) => { const e = {a, b, w, len}; edges.push(e); (a.kids ||= []).push(e); (b.ups ||= []).push(e); };
   const pmax = Math.max(1, ...projs.map(p => p.count));
-  if (!one) projs.forEach(p => link(core, p, p.count / pmax));
-  // tools sit between the projects that use them (a weighted average of their angles), then spread so labels don't collide
-  const tools = Object.entries(T).filter(([, t]) => t.count).map(([f, t]) => {
-    let x = 0, y = 0; for (const [pid, c] of Object.entries(t.by)) { const p = byId[pid]; if (p) { x += Math.cos(p.ang) * c; y += Math.sin(p.ang) * c; } }
-    return {id: "t:" + f, fam: f, kind: f.startsWith("mcp:") ? "mcp" : "tool", label: famLabel(f), count: t.count, by: t.by, ang: one || (!x && !y) ? 0 : Math.atan2(y, x), color: C.fam(f)};
-  }).sort((a, b) => a.ang - b.ang);
-  if (one) tools.sort((a, b) => b.count - a.count).forEach((t, i) => { t.ang = -Math.PI / 2 + i * 2 * Math.PI / tools.length; });
-  const gap = Math.min(2 * Math.PI / Math.max(1, tools.length), .52);
-  for (let it = 0; it < 80; it++) for (let i = 0; i < tools.length; i++) {
-    const a = tools[i], b = tools[(i + 1) % tools.length]; let d = b.ang - a.ang; if (i === tools.length - 1) d += 2 * Math.PI;
-    if (tools.length > 1 && d < gap) { a.ang -= (gap - d) / 2; b.ang += (gap - d) / 2; }
+  if (!one) projs.forEach((p, i) => { const g = i / projs.length * 6.28;
+    keep(Object.assign(p, {kind: "proj", color: C.proj(i), kids: [], ups: []}), Math.cos(g) * 170, Math.sin(g) * 170); link(core, p, p.count / pmax, 150); });
+  const tmax = Math.max(1, ...Object.values(T).flatMap(t => Object.values(t.by)));
+  for (const [f, t] of Object.entries(T)) { if (!t.count) continue;
+    const n = keep({id: "t:" + f, fam: f, kind: f.startsWith("mcp:") ? "mcp" : "tool", label: famLabel(f), count: t.count, color: C.fam(f), kids: [], ups: []},
+      (Math.random() - .5) * 300, (Math.random() - .5) * 300);
+    if (one) link(core, n, t.count / Math.max(1, core.count), 120);
+    else for (const [pid, c] of Object.entries(t.by)) if (byId[pid]) link(byId[pid], n, c / tmax, 190);
   }
-  const tmax = Math.max(1, ...tools.flatMap(t => Object.values(t.by)));
-  for (const t of tools) { Object.assign(t, {rad: rT, ...at(t.ang, rT)}); nodes.push(t); byId[t.id] = t;
-    if (one) link(core, t, t.count / Math.max(1, ...tools.map(x => x.count)));
-    else for (const [pid, c] of Object.entries(t.by)) if (byId[pid]) link(byId[pid], t, c / tmax); }
-  // leaves: what the tools touched lately (files, commands, MCP calls, subagent types, skills)
-  const leaves = Object.values(L).filter(l => byId["t:" + l.fam]).sort((a, b) => b.count - a.count);
-  const per = {}; const kept = leaves.filter(l => (per[l.fam] = (per[l.fam] || 0) + 1) <= 3).slice(0, 24);
-  const group = {}; for (const l of kept) (group[l.fam] ||= []).push(l);
-  for (const [f, ls] of Object.entries(group)) { const t = byId["t:" + f];
-    ls.forEach((l, k) => { const ang = t.ang + (k - (ls.length - 1) / 2) * .14;
-      Object.assign(l, {kind: "leaf", ang, rad: rL, ...at(ang, rL), color: t.color}); nodes.push(l); byId[l.id] = l; link(t, l, .15 + .2 * l.count / Math.max(1, ls[0].count)); }); }
-  BR.nodes = nodes; BR.edges = edges; BR.byId = byId; BR.one = one;
-  if (!BR.neurons.length || BR.neurons.w !== w) {  // decoration: a faint field of neurons
-    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    BR.neurons = Array.from({length: Math.round(w * h / 11000)}, () => ({x: rnd() * w, y: rnd() * h, p: rnd() * 6.28})); BR.neurons.w = w;
+  const per = {};
+  for (const l of Object.values(L).sort((a, b) => b.count - a.count)) {
+    const t = byId["t:" + l.fam]; if (!t || (per[l.fam] = (per[l.fam] || 0) + 1) > 8 || nodes.length > 90) continue;
+    link(t, keep(Object.assign(l, {kind: "leaf", color: t.color, kids: [], ups: []}), t.x, t.y), .12, 70);
   }
+  for (const n of nodes) n.deg = (n.kids?.length || 0) + (n.ups?.length || 0);
+  BR.nodes = nodes; BR.edges = edges; BR.byId = byId; BR.one = one; BR.heat = Math.max(BR.heat || 0, nodes.some(n => !old[n.id]) ? 1 : .3);
 }
 function brainColors() {
   const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
   const pal = [v("--series-1"), v("--series-2"), v("--series-3"), v("--series-4"), v("--series-5"), v("--series-6"), v("--series-7"), v("--series-8")];
   return {live: v("--live"), accent: v("--accent"), text: v("--text-primary"), sec: v("--text-secondary"), muted: v("--text-muted"),
-    bg: v("--surface-2"), line: v("--border"), font: getComputedStyle(document.body).fontFamily, mono: v("--mono"), proj: i => pal[i % pal.length],
+    bg: v("--surface-1"), line: v("--text-muted"), font: getComputedStyle(document.body).fontFamily, mono: v("--mono"), proj: i => pal[i % pal.length],
     fam: f => f.startsWith("mcp:") ? v("--series-4") : ({"Shell": v("--series-2"), "Read files": v("--series-6"), "Edit files": v("--series-1"),
       "Search": v("--series-7"), "Web": v("--series-3"), "Subagents": v("--warn"), "Skills": v("--series-5"), "Planning": v("--good"), "Asks you": v("--crit")}[f] || v("--other"))};
 }
 function brainResize() {
   const wrap = $("#brain-wrap"), c = $("#brain"), dpr = devicePixelRatio || 1;
-  BR.w = wrap.clientWidth; BR.h = Math.max(460, Math.min(760, Math.round(BR.w * .78)));
+  BR.w = wrap.clientWidth; BR.h = Math.max(460, Math.min(760, Math.round(BR.w * .72)));
   c.width = BR.w * dpr; c.height = BR.h * dpr; c.style.width = BR.w + "px"; c.style.height = BR.h + "px";
-  c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0); brainLayout();
+  c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+  BR.view ||= {k: 1, x: 0, y: 0}; brainLayout();
 }
-// the curve of one branch: leaves its parent outward, bends round, arrives at the child (a radial mind-map link)
-function curve(e) {
-  const {a, b} = e, mid = (a.rad + b.rad) / 2, cx = BR.w / 2, cy = BR.h / 2, sx = BR.sx || 1;
-  const pa = a.kind === "core" ? b.ang : a.ang;
-  return [a.x, a.y, cx + Math.cos(pa) * mid * sx, cy + Math.sin(pa) * mid, cx + Math.cos(b.ang) * mid * sx, cy + Math.sin(b.ang) * mid, b.x, b.y];
+const radius = n => n.kind === "core" ? 16 : n.kind === "proj" ? 7 + 2.2 * Math.sqrt(n.deg) : n.kind === "leaf" ? 3.2 : 5 + 1.6 * Math.sqrt(n.deg);
+const CHARGE = n => n.kind === "core" ? 75 : n.kind === "proj" ? 60 : n.kind === "leaf" ? 16 : 46;  // bigger nodes push harder
+function brainTick() {  // repulsion between all nodes, springs along links, a pull to the middle; cools down, never quite still
+  const N = BR.nodes, a = .35 + .65 * (BR.heat || 0);
+  for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) {
+    const p = N[i], q = N[j]; let dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy || .01;
+    if (d2 > 640000) continue;
+    const f = CHARGE(p) * CHARGE(q) / Math.max(d2, 64) * a, d = Math.sqrt(d2); dx /= d; dy /= d;
+    p.vx -= dx * f; p.vy -= dy * f; q.vx += dx * f; q.vy += dy * f;
+  }
+  for (const e of BR.edges) { const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.hypot(dx, dy) || .01, f = (d - e.len) * .012 * a;
+    e.a.vx += dx / d * f; e.a.vy += dy / d * f; e.b.vx -= dx / d * f; e.b.vy -= dy / d * f; }
+  for (const n of N) {
+    if (n.kind === "core") { n.vx -= n.x * .02; n.vy -= n.y * .02; } else { n.vx -= n.x * .0007; n.vy -= n.y * .0007; }
+    if (n.fx != null) { n.x = n.fx; n.y = n.fy; n.vx = n.vy = 0; continue; }
+    n.vx *= .82; n.vy *= .82; n.x += Math.max(-12, Math.min(12, n.vx)); n.y += Math.max(-12, Math.min(12, n.vy));
+  }
+  BR.heat = Math.max(.02, (BR.heat || 0) * .985);
 }
-const bez = (c, t) => { const u = 1 - t; return [u*u*u*c[0] + 3*u*u*t*c[2] + 3*u*t*t*c[4] + t*t*t*c[6], u*u*u*c[1] + 3*u*u*t*c[3] + 3*u*t*t*c[5] + t*t*t*c[7]]; };
-function brainSpikes() {  // each new tool call runs the whole path: Claude -> project -> tool -> what it touched
+const toScreen = (x, y) => [BR.w / 2 + BR.view.x + x * BR.view.k, BR.h / 2 + BR.view.y + y * BR.view.k];
+const toWorld = (sx, sy) => [(sx - BR.w / 2 - BR.view.x) / BR.view.k, (sy - BR.h / 2 - BR.view.y) / BR.view.k];
+function brainSpikes() {  // each new tool call runs its path: Claude -> project -> tool -> what it touched
   const calls = (BR.src ? DATA.sessions.filter(s => s.id === BR.src) : DATA.sessions)
     .flatMap(s => (s.recent_tools || []).map(r => ({...r, p: s.project}))).sort((a, b) => a.t.localeCompare(b.t));
   const first = !BR.seen, since = BR.seen || new Date(Date.now() - 20e3).toISOString();
@@ -1832,55 +1832,48 @@ function brainSpikes() {  // each new tool call runs the whole path: Claude -> p
   });
   if (calls.length) BR.seen = calls[calls.length - 1].t; else if (first) BR.seen = new Date().toISOString();
 }
-function connected(n) {  // everything this node powers and everything that powers it
-  const on = new Set([n]), walk = (x, dir) => { for (const e of (dir ? x.kids : x.ups) || []) { const y = dir ? e.b : e.a; if (!on.has(y)) { on.add(y); walk(y, dir); } } };
-  walk(n, true); walk(n, false); return on;
-}
-function pill(g, n, C, alpha, now) {
-  const big = n.kind === "core", proj = n.kind === "proj", leaf = n.kind === "leaf";
-  g.font = `${big ? 700 : proj ? 600 : leaf ? 400 : 500} ${big ? 15 : proj ? 13 : leaf ? 11 : 12}px ${leaf ? C.mono : C.font}`;
-  const label = n.label.length > 24 ? n.label.slice(0, 23) + "…" : n.label, tw = g.measureText(label).width;
-  if (big) { const r = 38 + (BR.one ? 4 : 0);
-    g.globalAlpha = alpha * .22; g.fillStyle = n.color; g.beginPath(); g.arc(n.x, n.y, r + 14 + Math.sin(now / 700) * 3, 0, 6.28); g.fill();
-    g.globalAlpha = alpha; g.fillStyle = C.bg; g.strokeStyle = n.color; g.lineWidth = 2.5; g.shadowColor = n.color; g.shadowBlur = 28;
-    g.beginPath(); g.arc(n.x, n.y, r, 0, 6.28); g.fill(); g.stroke(); g.shadowBlur = 0;
-    g.lineWidth = 1; g.setLineDash([3, 7]); g.beginPath(); g.arc(n.x, n.y, r + 9, now / 3000, now / 3000 + 5.4); g.stroke(); g.setLineDash([]);
-    g.fillStyle = C.text; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(label, n.x, n.y - 6);
-    g.font = `11px ${C.mono}`; g.fillStyle = C.muted; g.fillText(fmtN(n.count) + " calls", n.x, n.y + 11); n.hit = {x: n.x - r, y: n.y - r, w: 2 * r, h: 2 * r}; return; }
-  if (leaf) { g.globalAlpha = alpha * .9; g.fillStyle = n.color; g.beginPath(); g.arc(n.x, n.y, 3, 0, 6.28); g.fill();
-    const right = Math.cos(n.ang) >= 0; g.fillStyle = C.sec; g.textAlign = right ? "left" : "right"; g.textBaseline = "middle";
-    g.fillText(label, n.x + (right ? 7 : -7), n.y); n.hit = {x: right ? n.x : n.x - tw - 8, y: n.y - 8, w: tw + 8, h: 16}; return; }
-  const ph = proj ? 26 : 22, pw = tw + (proj ? 34 : 28), x = n.x - pw / 2, y = n.y - ph / 2, f = BR.flash?.[n.id] ? Math.max(0, 1 - (now - BR.flash[n.id]) / 900) : 0;
-  g.globalAlpha = alpha; g.fillStyle = C.bg; g.strokeStyle = n.color; g.lineWidth = proj ? 1.8 : 1.3;
-  g.shadowColor = n.color; g.shadowBlur = (proj ? 14 : 8) + 22 * f + (n.live ? 8 + 6 * Math.sin(now / 400) : 0);
-  g.beginPath(); g.roundRect(x, y, pw, ph, ph / 2); g.fill(); g.stroke(); g.shadowBlur = 0;
-  g.fillStyle = n.color; g.beginPath(); g.arc(x + 12, n.y, proj ? 4.5 : 3.5, 0, 6.28); g.fill();
-  g.fillStyle = C.text; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(label, x + (proj ? 22 : 20), n.y + .5);
-  g.font = `10px ${C.mono}`; g.fillStyle = C.muted; g.textAlign = "center"; g.fillText(fmtN(n.count), n.x, y + ph + 10);
-  n.hit = {x, y, w: pw, h: ph};
-}
 function brainFrame(now) {
-  const c = $("#brain"), g = c.getContext("2d"), C = brainColors(), w = BR.w, h = BR.h, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const on = BR.hover ? connected(BR.hover) : null, A = n => !on || on.has(n) ? 1 : .12;
+  const c = $("#brain"), g = c.getContext("2d"), C = brainColors(), w = BR.w, h = BR.h, k = BR.view.k;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!still || BR.heat > .05) brainTick();
+  if (BR.fit !== false && BR.nodes.length > 1) {  // like Obsidian: keep the whole graph in view until you zoom or pan
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const n of BR.nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+    const kk = Math.max(.35, Math.min(2.2, Math.min((w - 120) / Math.max(1, x1 - x0), (h - 90) / Math.max(1, y1 - y0))));
+    const v = BR.view, ease = .08; v.k += (kk - v.k) * ease;
+    v.x += (-(x0 + x1) / 2 * v.k - v.x) * ease; v.y += (-(y0 + y1) / 2 * v.k - v.y) * ease;
+  }
+  const H = BR.hover, near = H ? new Set([H, ...(H.kids || []).map(e => e.b), ...(H.ups || []).map(e => e.a)]) : null;
+  const A = n => !near || near.has(n) ? 1 : .1;
   g.clearRect(0, 0, w, h); g.lineCap = "round";
-  for (const n of BR.neurons) { g.globalAlpha = (still ? .3 : .2 + .18 * Math.sin(now / 1500 + n.p)) * (on ? .4 : 1);
-    g.fillStyle = C.muted; g.beginPath(); g.arc(n.x, n.y, 1.2, 0, 6.28); g.fill(); }
-  for (const e of BR.edges) {  // branches: thick where much work flows, coloured parent to child
-    const cv = curve(e), a = Math.min(A(e.a), A(e.b)), wd = 1 + 7 * Math.sqrt(e.w), grad = g.createLinearGradient(cv[0], cv[1], cv[6], cv[7]);
-    grad.addColorStop(0, e.a.color); grad.addColorStop(1, e.b.color);
-    const path = () => { g.beginPath(); g.moveTo(cv[0], cv[1]); g.bezierCurveTo(cv[2], cv[3], cv[4], cv[5], cv[6], cv[7]); };
-    g.strokeStyle = grad; g.globalAlpha = .09 * a; g.lineWidth = wd * 3.2; path(); g.stroke();
-    g.globalAlpha = (.35 + .4 * Math.sqrt(e.w)) * a; g.lineWidth = wd; path(); g.stroke();
-    if (!still && Math.random() < .008 + .05 * e.w) BR.parts.push({path: [e], seg: 0, t: 0});
+  for (const e of BR.edges) {  // links: thin, a little thicker where more calls flow
+    const [x1, y1] = toScreen(e.a.x, e.a.y), [x2, y2] = toScreen(e.b.x, e.b.y), hot = H && (e.a === H || e.b === H);
+    g.globalAlpha = hot ? .9 : (.22 + .3 * Math.sqrt(e.w)) * Math.min(A(e.a), A(e.b));
+    g.strokeStyle = hot ? H.color : C.line; g.lineWidth = (hot ? 1.6 : .7) + 2.2 * Math.sqrt(e.w) * Math.min(1.4, k);
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    if (!still && Math.random() < .004 + .03 * e.w) BR.parts.push({path: [e], seg: 0, t: 0});
   }
   BR.flash ||= {};
-  BR.parts = BR.parts.filter(p => { p.t += p.spike ? .03 : .012; if (p.t >= 1) { if (p.spike) BR.flash[p.path[p.seg].b.id] = now; p.seg++; p.t = 0; } return p.seg < p.path.length; });
-  for (const p of BR.parts) { if (p.t < 0) continue; const e = p.path[p.seg], [x, y] = bez(curve(e), p.t), col = p.spike ? C.live : e.b.color;
-    g.globalAlpha = (p.spike ? 1 : .75) * Math.min(A(e.a), A(e.b)); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = p.spike ? 20 : 8;
-    g.beginPath(); g.arc(x, y, p.spike ? 4 : 2.2, 0, 6.28); g.fill(); g.shadowBlur = 0; }
-  for (const n of [...BR.nodes].reverse()) pill(g, n, C, A(n), now);
+  BR.parts = BR.parts.filter(p => { p.t += p.spike ? .035 : .015; if (p.t >= 1) { if (p.spike) BR.flash[p.path[p.seg].b.id] = now; p.seg++; p.t = 0; } return p.seg < p.path.length; });
+  for (const p of BR.parts) { if (p.t < 0) continue; const e = p.path[p.seg], [x1, y1] = toScreen(e.a.x, e.a.y), [x2, y2] = toScreen(e.b.x, e.b.y);
+    const col = p.spike ? C.live : e.b.color; g.globalAlpha = (p.spike ? 1 : .6) * Math.min(A(e.a), A(e.b));
+    g.fillStyle = col; g.shadowColor = col; g.shadowBlur = p.spike ? 16 : 6;
+    g.beginPath(); g.arc(x1 + (x2 - x1) * p.t, y1 + (y2 - y1) * p.t, p.spike ? 3.2 : 1.8, 0, 6.28); g.fill(); g.shadowBlur = 0; }
+  for (const n of BR.nodes) {  // nodes: sized by how connected they are; labels fade in as you zoom
+    const [x, y] = toScreen(n.x, n.y), r = radius(n) * Math.max(.7, Math.min(1.6, k)), a = A(n);
+    const f = BR.flash[n.id] ? Math.max(0, 1 - (now - BR.flash[n.id]) / 900) : 0, glow = n === H || f || n.kind === "core" || n.live;
+    g.globalAlpha = a; g.fillStyle = n.color; g.shadowColor = n.color; g.shadowBlur = glow ? 14 + 20 * f + (n.live ? 6 * Math.sin(now / 400) : 0) : 0;
+    g.beginPath(); g.arc(x, y, r + 3 * f, 0, 6.28); g.fill(); g.shadowBlur = 0;
+    if (n.kind === "core") { g.strokeStyle = n.color; g.lineWidth = 1; g.setLineDash([2, 5]); g.beginPath(); g.arc(x, y, r + 7, now / 3000, now / 3000 + 5.4); g.stroke(); g.setLineDash([]); }
+    const show = n.kind === "core" || n.kind === "proj" || n === H || (near && near.has(n)) || k > (n.kind === "leaf" ? 1.35 : .8);
+    if (show) { const la = n.kind === "leaf" && !near ? Math.min(1, (k - 1.35) * 3) : 1;
+      g.globalAlpha = a * la; g.fillStyle = n === H ? C.text : n.kind === "leaf" ? C.muted : C.sec;
+      g.font = `${n.kind === "core" ? 600 : n.kind === "proj" ? 600 : 400} ${n.kind === "core" ? 13 : n.kind === "leaf" ? 10.5 : 11.5}px ${n.kind === "leaf" ? C.mono : C.font}`;
+      g.textAlign = "center"; g.textBaseline = "top"; g.fillText(n.label.length > 28 ? n.label.slice(0, 27) + "…" : n.label, x, y + r + 4); }
+    n.sx = x; n.sy = y; n.sr = r;
+  }
   g.globalAlpha = 1;
-  if (VIEW === "brain" && !still) BR.raf = requestAnimationFrame(brainFrame);
+  if (VIEW === "brain" && (!still || BR.heat > .05)) BR.raf = requestAnimationFrame(brainFrame); else BR.raf = 0;
 }
 function renderBrain() {
   const sel = $("#brain-src"), opts = brainSources();
@@ -1897,23 +1890,42 @@ function renderBrain() {
       || `<li class="empty2">No tool calls in the last day. They show up here as sessions work.</li>`; }
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) brainFrame(performance.now());
 }
-function brainStart() { if (BR.raf) return; brainResize(); BR.raf = requestAnimationFrame(brainFrame); }
+function brainStart() { if (BR.raf) return; if (!BR.w) brainResize(); BR.raf = requestAnimationFrame(brainFrame); }
 function brainStop() { cancelAnimationFrame(BR.raf); BR.raf = 0; }
 $("#brain-src").addEventListener("change", ev => { BR.src = ev.target.value; BR.seen = ""; BR.parts = []; renderBrain(); });
-addEventListener("resize", () => { if (VIEW === "brain") brainResize(); });
+addEventListener("resize", () => { if (VIEW === "brain") { BR.w = 0; brainResize(); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) brainStop(); else if (VIEW === "brain") brainStart(); });
-$("#brain").addEventListener("mousemove", ev => {
-  const r = ev.target.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, tip = $("#brain-tip");
-  const n = BR.nodes.find(n => n.hit && x >= n.hit.x - 4 && x <= n.hit.x + n.hit.w + 4 && y >= n.hit.y - 4 && y <= n.hit.y + n.hit.h + 4);
-  BR.hover = n || null; if (!n) { tip.hidden = true; return; }
+const hitNode = (x, y) => { let best = null, bd = 1e9;
+  for (const n of BR.nodes) { const d = Math.hypot(n.sx - x, n.sy - y); if (d < Math.max(8, n.sr + 4) && d < bd) { best = n; bd = d; } } return best; };
+const canvasXY = ev => { const r = $("#brain").getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top, r]; };
+let BRAG = null;  // what the pointer is dragging: a node, or the view
+$("#brain").addEventListener("pointerdown", ev => {
+  const [x, y] = canvasXY(ev), n = hitNode(x, y); $("#brain").setPointerCapture(ev.pointerId);
+  BRAG = n ? {n} : {pan: true, x, y, vx: BR.view.x, vy: BR.view.y};
+  if (n) { const [wx, wy] = toWorld(x, y); n.fx = wx; n.fy = wy; BR.heat = Math.max(BR.heat, .5); if (!BR.raf) brainStart(); }
+});
+$("#brain").addEventListener("pointermove", ev => {
+  const [x, y, r] = canvasXY(ev), tip = $("#brain-tip");
+  if (BRAG?.n) { const [wx, wy] = toWorld(x, y); BRAG.n.fx = wx; BRAG.n.fy = wy; BR.heat = Math.max(BR.heat, .3); tip.hidden = true; return; }
+  if (BRAG?.pan) { BR.fit = false; BR.view.x = BRAG.vx + x - BRAG.x; BR.view.y = BRAG.vy + y - BRAG.y; if (!BR.raf) brainStart(); return; }
+  const n = hitNode(x, y); BR.hover = n; $("#brain").style.cursor = n ? "pointer" : "grab";
+  if (!BR.raf) brainStart();
+  if (!n) { tip.hidden = true; return; }
   const up = (n.ups || []).map(e => e.a.label), down = (n.kids || []).map(e => e.b.label);
   const what = {core: "Claude", proj: "project", tool: "tool", mcp: "MCP server", leaf: "touched lately"}[n.kind];
-  tip.innerHTML = `<b>${esc(n.full || n.label)}</b> <span class="sub">${what}</span><div>${n.kind === "leaf" ? plural(n.count, "recent call") : fmtN(n.count) + " calls"}</div>`
+  tip.innerHTML = `<b>${esc(n.full || n.label)}</b> <span class="sub">${what}</span><div>${n.kind === "leaf" ? plural(n.count, "recent call") : fmtN(n.count) + " calls"} · ${plural(n.deg, "link")}</div>`
     + (up.length && n.kind !== "proj" ? `<div class="sub">from ${esc(join(up.slice(0, 5)))}${up.length > 5 ? " …" : ""}</div>` : "")
     + (down.length ? `<div class="sub">to ${esc(join(down.slice(0, 6)))}${down.length > 6 ? " …" : ""}</div>` : "");
   tip.style.left = Math.min(x + 14, r.width - 230) + "px"; tip.style.top = Math.min(y + 14, r.height - 90) + "px"; tip.hidden = false;
 });
+$("#brain").addEventListener("pointerup", () => { if (BRAG?.n) { BRAG.n.fx = BRAG.n.fy = null; } BRAG = null; });
 $("#brain").addEventListener("mouseleave", () => { $("#brain-tip").hidden = true; BR.hover = null; });
+$("#brain").addEventListener("wheel", ev => {  // zoom towards the pointer
+  ev.preventDefault(); BR.fit = false; const [x, y] = canvasXY(ev), [wx, wy] = toWorld(x, y);
+  BR.view.k = Math.max(.35, Math.min(4, BR.view.k * Math.exp(-ev.deltaY * .0015)));
+  BR.view.x = x - BR.w / 2 - wx * BR.view.k; BR.view.y = y - BR.h / 2 - wy * BR.view.k; if (!BR.raf) brainStart();
+}, {passive: false});
+$("#brain").addEventListener("dblclick", () => { BR.fit = true; BR.heat = .6; if (!BR.raf) brainStart(); });
 
 // ---------- wiring ----------
 function render() {
