@@ -41,30 +41,32 @@ It reads the files Claude Code already writes under `~/.claude`. **Nothing leave
 
 ## Screenshots
 
-<p align="center"><img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/overview.jpg" width="900" alt="Overview: live sessions, KPIs, to-do list and completed items"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/overview.jpg" width="900" alt="Overview: Needs you (decisions, blockers, old waits, follow-ups to review) beside the live sessions, then handoffs from ended sessions and an activity feed"></p>
 
-| To-dos that fill themselves | One board for everything you still owe |
+| A page for every session | New follow-ups wait for your review |
 |---|---|
-| <img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/todo.jpg" alt="To-do list grouped by project, with follow-ups picked up from sessions"> | <img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/board.jpg" alt="Kanban board with colour-coded columns: Decide, Outside work, Waiting on, Checklist, Later, Added by me, Done"> |
+| <img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/session.jpg" alt="Session page: the session's summary as a handoff, the resume command, its tasks, token use and details"> | <img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/board.jpg" alt="Board by status: Detected (with Accept and Not useful), To do, Doing, On hold, Done and Archived columns"> |
 
-| Get better at Claude Code | Light theme |
+| Analytics | Light theme |
 |---|---|
-| <img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/learn.jpg" alt="Suggestions based on your usage, with links to free official docs and courses"> | <img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/overview-light.jpg" alt="The overview in the light theme"> |
+| <img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/analytics.jpg" alt="Analytics: totals, a 26-week activity heatmap, the last 30 days, tokens per day by model and active hours per day"> | <img src="https://raw.githubusercontent.com/vijayshuklaHL/sessionpulse/main/docs/images/overview-light.jpg" alt="The overview in the light theme"> |
 
 *All screenshots use made-up data (`tools/showcase/`).*
 
 ## Features
 
+- **Needs you:** the Overview opens with what is waiting on you: open decisions, things you've waited on for more than 3 days, blockers named in each project's latest session summary, and new follow-ups to review.
+- **Pick up where you left off:** a summary of each session (goal, done, open, blocked on, next step), on its own page with the resume command and the tasks it left.
 - **Live sessions:** working or idle, running time, last change, tokens, model. The panel icon shows the count and turns orange while Claude is working.
-- **Follow-ups (optional):** Claude reads each session after 20 quiet minutes and adds what was left open to your to-do list, linked back to the session, with a one-click resume command. A later session that finishes an item closes it automatically.
+- **Follow-ups (optional):** Claude reads each session after 20 quiet minutes and adds what was left open to your to-do list, linked back to the session, with a one-click resume command. New items wait in **Detected** until you **Accept** them or mark them **Not useful**, which steers later reads. A later session that finishes an item closes it automatically.
 - **Why is this here?** Each follow-up keeps a short quote from the session, checked against the transcript; **Why?** shows it in context. The same work showing up in another project is flagged, with **Merge** and **Not the same**.
-- **Board:** every to-do as a card, colour-coded by kind (Decide, Outside work, Waiting on, Checklist, Later), or by status (To do, Doing, Done). Drag and drop, project filter, search.
+- **Board:** every to-do as a card, colour-coded by kind (Decide, Outside work, Waiting on, Checklist, Later), or by status (Detected, To do, Doing, On hold, Done, Archived). Drag and drop, project filter, search, export to Markdown, CSV or JSON.
 - **Your own to-dos too:** add them on the dashboard or with `sessionpulse todo add "…"`.
-- **Usage:** input, output and cache tokens per day, split by model; active hours per day; busiest projects.
+- **Analytics:** a 26-week activity heatmap, the last 30 days at a glance, input, output and cache tokens per day by model, active hours per day, busiest projects.
 - **Starts and exits:** when each session started and ended, and why (`/clear`, Ctrl+D, logout…).
-- **History:** every session, searchable, with a copyable `claude --resume` command.
+- **Sessions:** every session, searchable; each opens its own page with a copyable `claude --resume` command.
 - **Get better at Claude Code:** suggestions picked from how you actually work (no `CLAUDE.md` in busy projects, very long sessions, features you haven't tried), with free official docs and Anthropic Academy courses.
-- **Small and private:** standard library only, listens on `127.0.0.1`, needs a token, works in light and dark mode and on a phone screen.
+- **Small and private:** standard library only, listens on `127.0.0.1`, needs a token, dark and light themes, works on a phone screen (bottom tab bar).
 
 ## Install
 

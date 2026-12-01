@@ -17,7 +17,7 @@ const js = e => send("Runtime.evaluate", {expression: e, awaitPromise: true, ret
 
 async function shot(name, w, h, setup, theme = "dark") {
   await send("Emulation.setDeviceMetricsOverride", {width: w, height: h, deviceScaleFactor: 1.5, mobile: false});
-  await js(`document.documentElement.dataset.theme = "${theme}"; ${setup}; true`);
+  await js(`(async () => { document.documentElement.dataset.theme = "${theme}"; ${setup}; return true })()`);
   await sleep(1200);
   const s = await send("Page.captureScreenshot", {format: "png"});
   fs.writeFileSync(path.join(OUT, name + ".png"), Buffer.from(s.data, "base64"));
@@ -33,10 +33,12 @@ await send("Page.addScriptToEvaluateOnNewDocument", {source: `(() => { const f =
 await send("Emulation.setDeviceMetricsOverride", {width: 1440, height: 900, deviceScaleFactor: 1.5, mobile: false});
 await send("Page.navigate", {url: `${BASE}/?token=${TOKEN}`});
 await sleep(2500);
-await js(`document.head.insertAdjacentHTML("beforeend", "<style>.board{grid-auto-columns:minmax(190px,1fr)!important}</style>")`);
-await shot("overview", 1440, 900, `setView("overview"); window.scrollTo(0, 0)`);
-await shot("overview-light", 1440, 900, `setView("overview"); window.scrollTo(0, 0)`, "light");
-await shot("todo", 1440, 820, `setView("overview"); document.querySelector("#todo-list").closest(".grid").scrollIntoView({block: "start"}); window.scrollBy(0, -16)`);
-await shot("board", 1600, 900, `setView("board"); window.scrollTo(0, 0)`);
-await shot("learn", 1440, 560, `setView("overview"); document.querySelector("#suggestions").closest(".card").scrollIntoView({block: "start"}); window.scrollBy(0, -16)`);
+const go = hash => `location.hash = ${JSON.stringify(hash)}; await new Promise(r => setTimeout(r, 400)); scrollTo(0, 0)`;
+const session = `location.hash = "#/session/" + (DATA.sessions.filter(s => isLive(s) && DATA.briefs[s.id])[0] || DATA.sessions.find(s => DATA.briefs[s.id])).id;
+  await new Promise(r => setTimeout(r, 400)); scrollTo(0, 0)`;
+await shot("overview", 1440, 900, go("#/"));
+await shot("overview-light", 1440, 900, go("#/"), "light");
+await shot("session", 1440, 900, session);
+await shot("board", 1600, 900, go("#/tasks/review"));
+await shot("analytics", 1440, 900, go("#/analytics"));
 process.exit(0);

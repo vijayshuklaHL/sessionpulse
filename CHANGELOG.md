@@ -1,17 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-01)
 
-- A new dashboard, built from the design in `design/`: a sidebar with Overview, Sessions, Tasks, Analytics and Settings, and its own address for each (`#/sessions`, `#/session/<id>`, `#/tasks/board`, …; the old `#board` link still works). Dark by default, light from the Theme button.
-- **Overview** opens with **Needs you**: open decisions, things you're waiting on for more than 3 days, and blockers named in the latest session summary of each project, newest first, each with its quote and a Done or Open session button. Beside it the live sessions with today's working / idle / ended bar, then **Pick up where you left off** (the summaries of sessions that ended, with Copy resume) and an **Activity** feed of starts, ends, follow-ups found and closed.
-- **Each session has a page**: its summary as a handoff, the resume command, the tasks it left or closed, token use and details. History rows open it.
-- The dashboard data now carries the Session Pulse version, shown in the sidebar and in Settings.
-- **New follow-ups wait for review.** They arrive with `status: "detected"`: the board's **By status** view gets a **Detected** column, and every such card (and list row) has **Accept** and **Not useful**; moving or ticking it accepts it too. Needs you leads with how many are waiting. Items already on your list count as accepted. `followups_review = false` turns review off; `sessionpulse todo accept <id>` accepts from the terminal, and `todo list` marks them "(to review)".
-- Fixed: `sessionpulse --version` said 0.2.0 in 0.2.1.
-- Follow-ups read a session incrementally: after the first read, only the turns added since are sent to the model, together with a short summary of the session so far, so a session that keeps growing no longer costs a full re-read each time, and a session that only grew by tool output costs nothing. `followups --again` still reads from the start.
+Session continuity, and a new dashboard to see it.
+
+**Dashboard**
+
+- A new layout, built from the design in `design/`: a sidebar with Overview, Sessions, Tasks, Analytics and Settings, each at its own address (`#/sessions`, `#/session/<id>`, `#/tasks/board`, …; the old `#board` link still works). Dark by default, light from the Theme button; a bottom tab bar on phones. Checked at nine screen sizes from 360 to 1920 px wide.
+- **Needs you** opens the Overview: open decisions, things you're waiting on for more than 3 days, blockers named in the latest session summary of each project, and new follow-ups to review, newest first, each with its quote and a Done, Open session or Review button. Beside it the live sessions with today's working / idle / ended bar, then **Pick up where you left off** (summaries of sessions that ended, with Copy resume) and an **Activity** feed.
+- **A page for every session:** its summary as a handoff, the resume command, the tasks it left or closed, token use and details. Session rows open it; search also matches the session's goal.
+- **Analytics:** a 26-week activity heatmap and a last-30-days panel (peak day, total, longest streak) above the existing charts.
+
+**Follow-ups**
+
+- **New follow-ups wait for review.** They arrive with `status: "detected"`: the board's **By status** view has a **Detected** column with **Accept all**, and every such card and list row has **Accept** and **Not useful** (which steers later reads); moving or ticking it accepts it too. Items already on your list count as accepted. `followups_review = false` turns review off; `sessionpulse todo accept <id>` accepts from the terminal, and `todo list` and exports mark them "to review".
+- **Incremental reading:** after the first read, only the turns added since are sent, with a short summary of the session so far, so a growing session no longer costs a full re-read and a session that only grew by tool output costs nothing. `followups --again` still reads from the start.
 - A long session is read in windows from the start (at most four: the first and the newest three) instead of only its start and end, so items left open in the middle are no longer lost.
-- Each read also writes a brief of the session (goal, done, open, blocked on, next step) to `briefs.json`.
-- The session detail in History shows that brief, the follow-ups the session left (with their state and **Why?**) and the ones it closed elsewhere. A Live card shows the next step and how many follow-ups are open. History's search also matches the goal.
+- Each read writes a summary of the session (goal, done, open, blocked on, next step) to `briefs.json` (format in `docs/todos-json.md`).
+
+**Other**
+
+- `/api/data` carries the Session Pulse version and the session summaries.
+- Fixed: `sessionpulse --version` said 0.2.0 in 0.2.1.
+
+## 0.2.1 (2026-11-05)
+
+- Fixed live session detection for Claude Code 2.1.x and later.
 
 ## 0.2.0 (2026-10-30)
 

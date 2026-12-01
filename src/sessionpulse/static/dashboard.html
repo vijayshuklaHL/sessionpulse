@@ -39,8 +39,7 @@ body { margin: 0; background: var(--bg); color: var(--text-primary); font: 13px/
 .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
 h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
-h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
-  color: var(--text-secondary); margin: 0 0 12px; }
+h2 { font-size: 17px; font-weight: 600; color: var(--text-primary); margin: 0 0 12px; }
 .sub { color: var(--text-muted); font-size: 12px; }
 .spacer { flex: 1; }
 .seg { display: inline-flex; background: var(--surface-1); border: 1px solid var(--border);
@@ -49,8 +48,9 @@ h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacin
   font-size: 12px; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text-primary); font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--border); }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; }
 .grid { display: grid; gap: 14px; }
+.view > .grid, .view > section.card { margin-bottom: 0 !important; gap: 20px; }
 .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 14px; }
 .kpi .label { font-size: 12px; color: var(--text-secondary); }
 .kpi .val { font-size: 28px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
@@ -415,6 +415,19 @@ a:hover { text-decoration: underline; }
 .titem .top .stx { margin-left: auto; }
 .titem .tx { margin-top: 6px; }
 .empty2 { color: var(--text-muted); padding: 6px 0; }
+.heat-wrap { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.heat-days { display: grid; grid-template-rows: repeat(7, 13px); gap: 3px; padding-top: 18px; font-size: 10px; line-height: 13px; color: var(--text-muted); }
+.heat-months { display: grid; grid-template-columns: repeat(26, 13px); gap: 3px; height: 18px; font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+.heat { display: grid; grid-template-rows: repeat(7, 13px); grid-auto-flow: column; grid-auto-columns: 13px; gap: 3px; }
+.hc { width: 13px; height: 13px; border-radius: 3px; display: inline-block; background: var(--grid); }
+.hc.l1 { background: color-mix(in srgb, var(--accent) 30%, var(--grid)); } .hc.l2 { background: color-mix(in srgb, var(--accent) 55%, var(--grid)); }
+.hc.l3 { background: color-mix(in srgb, var(--accent) 80%, var(--grid)); } .hc.l4 { background: var(--accent); } .hc.l-1 { background: transparent; }
+.heat-leg { display: flex; align-items: center; gap: 4px; margin-top: 12px; font-size: 11px; color: var(--text-muted); }
+.heat-leg .hc { width: 11px; height: 11px; } .heat-leg .hc.l0 { margin-left: 4px; } .heat-leg .hc.l4 { margin-right: 4px; }
+.l30 { display: flex; align-items: flex-end; gap: 3px; height: 110px; border-bottom: 1px solid var(--border); }
+.l30 span { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; opacity: .75; }
+.l30-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+.l30-kv { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--grid); } .l30-kv dd { font-family: var(--mono); text-align: right; }
 .b1.sm, .b2.sm { font-size: 12px; padding: 4px 10px; border-radius: 7px; }
 .review-acts { display: flex; gap: 6px; margin-top: 8px; }
 .review-acts > * { flex: 1; }
@@ -430,7 +443,7 @@ a:hover { text-decoration: underline; }
   .side .brand, .side-foot { display: none; }
   .nav { flex-direction: row; flex: 1; justify-content: space-around; }
   .nav a { flex-direction: column; gap: 3px; font-size: 11px; padding: 6px 8px; min-height: 44px; justify-content: center; position: relative; }
-  .nav a .badge { position: absolute; top: 0; right: 0; margin: 0; }
+  .nav a .badge { position: absolute; top: 2px; left: calc(50% + 6px); right: auto; margin: 0; font-size: 10px; line-height: 15px; padding: 0 5px; }
   .nav a.opt { display: none; }
   .main { padding: 16px 16px 90px; }
   .page-head h1 { font-size: 22px; }
@@ -549,7 +562,11 @@ a:hover { text-decoration: underline; }
 </section>
 
 <section class="view" id="v-analytics" hidden>
-  <div class="grid kpis" id="kpis"></div>
+  <div class="stats" id="kpis"></div>
+  <div class="cols">
+    <section class="panel"><div class="ph"><h2>Active time, last 26 weeks</h2><span class="badge-actual">ACTUAL</span><span class="aside">one square per day</span></div><div id="heat"></div></section>
+    <section class="panel"><div class="ph"><h2>Last 30 days</h2><span class="aside">sessions started per day</span></div><div id="last30"></div></section>
+  </div>
   <div class="grid two">
     <section class="card">
       <div class="chart-head">
@@ -653,8 +670,9 @@ function renderKpis(sessions) {
     ["Output tokens", fmtN(out), "written by Claude"],
     ["All tokens", fmtN(all), "incl. cache reads"],
   ];
-  $("#kpis").innerHTML = tiles.map(([l, v, n]) =>
-    `<div class="card kpi"><div class="label">${l}</div><div class="val">${v}</div><div class="note">${n}</div></div>`).join("");
+  const col = ["var(--busy)", "var(--series-7)", "var(--good)", "var(--accent)", "var(--text-primary)"];
+  $("#kpis").innerHTML = tiles.map(([l, v, n], k) =>
+    `<div class="stat" style="--c:${col[k]}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${n}</div></div>`).join("");
 }
 
 // ---------- live ----------
@@ -820,6 +838,42 @@ function renderSettings() {
 const vparts = v => String(v).split(".").map(n => parseInt(n) || 0);
 const newestCC = () => DATA.sessions.map(s => s.version).filter(Boolean)
   .sort((a, b) => { const x = vparts(a), y = vparts(b); for (let i = 0; i < 4; i++) if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) - (y[i]||0); return 0; }).pop();
+
+// ---------- analytics: heatmap and the last 30 days ----------
+const HEAT_WEEKS = 26, HEAT_LEVELS = [0, 1, 3, 6];  // hour thresholds: none, under 1 h, 1-3 h, 3-6 h, over 6 h
+function hoursByDay() {
+  const per = {};
+  for (const s of DATA.sessions) for (const [d, h] of Object.entries(s.hours_by_day || {})) per[d] = (per[d] || 0) + h;
+  return per;
+}
+function renderHeat() {
+  const per = hoursByDay(), today = new Date(); today.setHours(0, 0, 0, 0);
+  const start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - 7*(HEAT_WEEKS - 1));  // a Monday
+  const cells = [], months = [];
+  for (let w = 0; w < HEAT_WEEKS; w++) for (let r = 0; r < 7; r++) {
+    const d = new Date(start); d.setDate(d.getDate() + 7*w + r); const k = dkey(d), h = per[k] || 0;
+    if (r === 0 && (w === 0 || d.getDate() <= 7)) months.push([w, d.toLocaleDateString(undefined, {month: "short"})]);
+    const lvl = d > today ? -1 : HEAT_LEVELS.filter(t => h > t).length;
+    cells.push(`<span class="hc l${lvl}" title="${esc(dayTitle(k))}: ${h ? fmtH(h) + " active" : "no activity"}"></span>`);
+  }
+  const total = Object.entries(per).filter(([d]) => d >= dkey(start)).reduce((a, [, h]) => a + h, 0);
+  $("#heat").innerHTML = `<div class="heat-wrap"><div class="heat-days"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>
+    <div><div class="heat-months">${months.map(([w, m]) => `<span style="grid-column:${w + 1}">${esc(m)}</span>`).join("")}</div>
+    <div class="heat" role="img" aria-label="Active hours per day for ${HEAT_WEEKS} weeks, ${fmtH(total)} in all">${cells.join("")}</div></div></div>
+    <div class="heat-leg">Less<span class="hc l0"></span><span class="hc l1"></span><span class="hc l2"></span><span class="hc l3"></span><span class="hc l4"></span>More<span class="spacer"></span>${fmtH(total)} in ${HEAT_WEEKS} weeks</div>`;
+}
+function renderLast30() {
+  const days = lastDays(30), started = {}, hours = hoursByDay();
+  for (const s of DATA.sessions) if (s.start) { const k = dkey(new Date(s.start)); started[k] = (started[k] || 0) + 1; }
+  const n = days.map(d => started[d] || 0), max = Math.max(...n, 1), peak = n.indexOf(Math.max(...n));
+  let streak = 0, run = 0; for (const d of days) { run = hours[d] ? run + 1 : 0; streak = Math.max(streak, run); }
+  const tot = n.reduce((a, b) => a + b, 0), hrs = days.reduce((a, d) => a + (hours[d] || 0), 0);
+  $("#last30").innerHTML = `<div class="l30" role="img" aria-label="Sessions started per day for 30 days">${n.map((v, i) =>
+      `<span title="${esc(dayTitle(days[i]))}: ${v} session${v === 1 ? "" : "s"}" style="height:${Math.max(2, v/max*100)}%;${i === peak && v ? "background:var(--series-7)" : ""}"></span>`).join("")}</div>
+    <div class="l30-axis"><span>${esc(dayTitle(days[0]))}</span><span>today</span></div>
+    <dl class="kv l30-kv"><dt>Peak day</dt><dd>${n[peak] ? `${esc(dayTitle(days[peak]))} · ${n[peak]} sessions` : "—"}</dd>
+      <dt>Total</dt><dd>${tot} sessions · ${fmtH(hrs)}</dd><dt>Longest streak</dt><dd>${streak} day${streak === 1 ? "" : "s"} in a row</dd></dl>`;
+}
 
 // ---------- charts ----------
 function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v/p;
@@ -1340,7 +1394,7 @@ function render() {
   else if (VIEW === "sessions") renderHistory(sessions);
   else if (VIEW === "session") renderSession(SID);
   else if (VIEW === "tasks") TASKMODE === "board" ? renderBoard() : renderTodos();
-  else if (VIEW === "analytics") { renderKpis(sessions); renderUsage(); renderHours(); renderProjects(sessions); renderEvents(); renderLearn(); }
+  else if (VIEW === "analytics") { renderKpis(sessions); renderHeat(); renderLast30(); renderUsage(); renderHours(); renderProjects(sessions); renderEvents(); renderLearn(); }
   else if (VIEW === "settings") renderSettings();
 }
 

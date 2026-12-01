@@ -5,7 +5,8 @@
 import fs from "fs";
 import path from "path";
 
-const [,, WORLD, OUT, PORT, ONLY] = process.argv;
+const [,, WORLD, OUT, PORT] = process.argv;
+let ONLY = process.argv[5];
 const BASE = "http://127.0.0.1:8811";
 const TOKEN = fs.readFileSync(path.join(WORLD, "data/sessionpulse/token"), "utf8").trim();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -62,6 +63,15 @@ const why = go("#/", `openWhy(DATA.todos.find(i => i.evidence && isOpen(i)).id);
   await new Promise(r => setTimeout(r, 200)); document.querySelector("[data-excerpt]")?.click();
   await new Promise(r => setTimeout(r, 800));`);
 
+if (ONLY === "matrix") {  // the sizes from the Open Design handoff: overflow check plus a screenshot each
+  const M = {"360x800": [360, 800, true], "390x844": [390, 844, true], "430x932": [430, 932, true], "600x960": [600, 960, true],
+    "820x1180": [820, 1180, true], "1024x768": [1024, 768, false], "1366x768": [1366, 768, false], "1440x900": [1440, 900, false], "1920x1080": [1920, 1080, false]};
+  Object.assign(sizes, M);
+  const pages = {overview: go("#/"), session: session, board: go("#/tasks/review"), analytics: go("#/analytics")};
+  const keep = ONLY; ONLY = undefined;
+  for (const size of Object.keys(M)) for (const [name, setup] of Object.entries(pages)) await shot(`m-${name}`, size, "dark", setup);
+  ONLY = keep; process.exit(0);
+}
 for (const theme of ["dark", "light"]) {
   await shot("1-overview", "desk", theme, go("#/"), true);
   await shot("3-session", "desk", theme, session, true);
@@ -71,6 +81,7 @@ await shot("4-tasks-list", "desk", "dark", go("#/tasks/list"));
 await shot("5-tasks-board", "desk", "dark", go("#/tasks/board"), true);
 await shot("5-tasks-review", "desk", "dark", go("#/tasks/review"));
 await shot("6-analytics", "desk", "dark", go("#/analytics"), true);
+await shot("6-analytics", "phone", "dark", go("#/analytics"), true);
 await shot("7-settings", "desk", "dark", go("#/settings"));
 await shot("8-dismiss", "desk", "dark", dismiss);
 await shot("9-why", "desk", "dark", why);
