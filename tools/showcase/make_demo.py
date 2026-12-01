@@ -129,6 +129,17 @@ TOOLS = ["Bash", "Read", "Edit", "Write", "Grep", "Agent", "Skill", "mcp__github
          "mcp__linear__update_issue"]
 
 
+def tool_call(name):
+    """A made-up tool call with an input, so the dashboard's Brain view has hints to show."""
+    args = {"Bash": {"command": random.choice(["pytest -q", "git status", "npm test", "terraform plan", "docker compose up -d"])},
+            "Read": {"file_path": random.choice(["app/api/orders.py", "README.md", "infra/vpc.tf", "src/cart.ts"])},
+            "Edit": {"file_path": random.choice(["app/limits/token_bucket.py", "src/cart.ts", "docs/tax-eu.md"])},
+            "Write": {"file_path": random.choice(["tests/test_limits.py", "load/orders.js"])},
+            "Grep": {"pattern": "TODO"}, "Agent": {"subagent_type": random.choice(["Explore", "general-purpose"])},
+            "Skill": {"skill": "frontend-design"}}.get(name, {})
+    return {"type": "tool_use", "name": name, "input": args}
+
+
 def iso(t):
     return t.astimezone().isoformat()
 
@@ -152,7 +163,7 @@ def write_session(proj, start, minutes, prompts, model, sid=None, live=False):
         for k in range(random.randint(1, 3)):
             t += timedelta(seconds=random.randint(20, 90))
             n += 1
-            content = [{"type": "tool_use", "name": random.choice(TOOLS)}] if k else \
+            content = [tool_call(random.choice(TOOLS))] if k else \
                 [{"type": "text", "text": random.choice(REPLIES)}]
             rows.append({"type": "assistant", "timestamp": iso(t), "cwd": cwd, "sessionId": sid, "version": "2.1.287",
                          "message": {"id": f"msg_{sid[:8]}_{n}", "role": "assistant", "model": model,

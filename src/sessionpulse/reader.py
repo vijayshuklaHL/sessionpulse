@@ -16,7 +16,7 @@ import time
 import os
 import re
 import threading
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -84,7 +84,8 @@ def parse_transcript(path, main=True):
     s = {"cwd": None, "first": None, "last": None, "prompts": 0, "first_prompt": "",
          "last_prompt": "", "models": defaultdict(int), "version": None, "title": None,
          "usage": defaultdict(int), "days": defaultdict(lambda: defaultdict(int)),
-         "stamps": [], "tools": 0, "tool_names": defaultdict(int), "bad_lines": 0, "lines": 0, "usage_msgs": 0}
+         "stamps": [], "tools": 0, "tool_names": defaultdict(int), "bad_lines": 0, "lines": 0, "usage_msgs": 0,
+         "recent": deque(maxlen=RECENT_TOOLS)}
     seen = set()
     with open(path, errors="replace") as f:
         for line in f:
@@ -129,6 +130,7 @@ def parse_transcript(path, main=True):
                     s["tools"] += 1
                     if isinstance(c.get("name"), str):
                         s["tool_names"][c["name"]] += 1
+                        s["recent"].append((t.isoformat(), c["name"], tool_hint(c["name"], c.get("input"))))
             u = msg.get("usage")
             key = msg.get("id") or e.get("requestId") or e.get("uuid")
             if not isinstance(u, dict) or key in seen:
@@ -149,6 +151,27 @@ def parse_transcript(path, main=True):
                     s["usage"][k] += v
                     s["days"][day][f"{model}|{k}"] += v
     return s
+
+
+RECENT_TOOLS = 40  # tool calls kept per transcript, newest last, for the dashboard's Brain view
+
+
+def tool_hint(name, args):
+    """A few words about one tool call: never a whole command, file contents or a query."""
+    a = args if isinstance(args, dict) else {}
+    pick = lambda k: str(a.get(k) or "")  # noqa: E731
+    if name in ("Bash", "BashOutput"):
+        word = pick("command").strip().split()[:1]
+        return word[0][:24] if word else ""
+    if pick("file_path") or pick("notebook_path"):
+        return os.path.basename(pick("file_path") or pick("notebook_path"))[:40]
+    if name == "WebFetch":
+        return re.sub(r"^https?://", "", pick("url")).split("/")[0][:40]
+    if name in ("Task", "Agent"):
+        return (pick("subagent_type") or pick("description"))[:40]
+    if name == "Skill":
+        return pick("skill")[:40]
+    return ""
 
 
 def _cached(path, main=True):
@@ -289,6 +312,8 @@ def snapshot(cfg: Config):
             days = {d: dict(v) for d, v in s["days"].items()}
             models = dict(s["models"])
             tool_names = dict(s["tool_names"])
+            recent = [{"t": t, "tool": n, "hint": h} for t, n, h in s["recent"]]
+            agent_tools = defaultdict(int)
             agents = 0
             for af in (pdir / sid / "subagents").glob("*.jsonl"):
                 a = _cached(str(af), main=False)
@@ -303,6 +328,9 @@ def snapshot(cfg: Config):
                     dd = days.setdefault(d, {})
                     for k, v in kv.items():
                         dd[k] = dd.get(k, 0) + v
+                for n, v in a["tool_names"].items():
+                    agent_tools[n] += v
+                recent += [{"t": t, "tool": n, "hint": h, "agent": True} for t, n, h in a["recent"]]
             if not s["prompts"] and not usage.get("output"):
                 continue
             by_day = defaultdict(list)
@@ -313,6 +341,10 @@ def snapshot(cfg: Config):
                 "title": s["title"], "start": s["first"].isoformat(), "end": s["last"].isoformat(),
                 "prompts": s["prompts"], "first_prompt": s["first_prompt"],
                 "last_prompt": s["last_prompt"], "tools": s["tools"], "tool_names": tool_names,
+                "agent_tools": dict(agent_tools),
+                # the newest calls, for sessions active in the last day only (keeps /api/data small)
+                "recent_tools": sorted(recent, key=lambda r: r["t"])[-RECENT_TOOLS:]
+                if s["last"] and datetime.now(s["last"].tzinfo) - s["last"] < timedelta(days=1) else [],
                 "agents": agents,
                 "version": s["version"], "usage": usage, "days": days,
                 "model": max(models, key=models.get) if models else None,

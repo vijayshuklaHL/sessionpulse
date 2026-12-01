@@ -126,6 +126,21 @@ class ReaderTests(Fixture):
         s = reader.snapshot(self.cfg)["sessions"][0]
         self.assertEqual((s["state"], s["exit_reason"]), ("exited", "logout"))
 
+    def test_recent_tool_calls_keep_only_short_hints(self):
+        now = datetime.now().astimezone()
+        call = lambda mid, name, args: entry(now, "assistant", message={"id": mid, "role": "assistant", "model": "m",  # noqa: E731
+            "content": [{"type": "tool_use", "name": name, "input": args}]})
+        self.write([user(now, "hi"),
+                    call("a", "Bash", {"command": "git push --force origin main && echo TOKEN=abc"}),
+                    call("b", "Edit", {"file_path": "/home/demo/app/secret_plans.py", "old_string": "x"}),
+                    call("c", "WebFetch", {"url": "https://docs.example.com/a/b?q=private"}),
+                    call("d", "mcp__github__create_issue", {"title": "anything"})])
+        s = reader.snapshot(self.cfg)["sessions"][0]
+        self.assertEqual([(r["tool"], r["hint"]) for r in s["recent_tools"]],
+                         [("Bash", "git"), ("Edit", "secret_plans.py"), ("WebFetch", "docs.example.com"),
+                          ("mcp__github__create_issue", "")])
+        self.assertNotIn("TOKEN", json.dumps(s["recent_tools"]))
+
     def test_just_resumed_session_without_status_is_live(self):
         t = self.t0
         self.write([user(t, "hi"), assistant(t, "m1", 1)])

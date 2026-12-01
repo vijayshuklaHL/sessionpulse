@@ -56,6 +56,7 @@ It reads the files Claude Code already writes under `~/.claude`. **Nothing leave
 ## Features
 
 - **Brief me:** a short spoken briefing of what's running, what needs you, what got done today and whether the setup is healthy, read by an on-device voice (nothing is sent anywhere). **Ctrl+K** opens a command bar to jump to any session or task or run an action; `J`/`K`/`D`/`O` work through Needs you.
+- **Brain:** a live map of how Claude works: the tools, subagents, skills and MCP servers it calls, with a pulse for every call as it happens and a feed of the latest calls.
 - **Needs you:** the Overview opens with what is waiting on you: open decisions, things you've waited on for more than 3 days, blockers named in each project's latest session summary, and new follow-ups to review.
 - **Pick up where you left off:** a summary of each session (goal, done, open, blocked on, next step), on its own page with the resume command and the tasks it left.
 - **Live sessions:** working or idle, running time, last change, tokens, model. The panel icon shows the count and turns orange while Claude is working.

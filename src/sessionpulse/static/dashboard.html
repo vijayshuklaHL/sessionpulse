@@ -572,6 +572,23 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
 [data-theme="jarvis"] .brief-lines { font-family: var(--mono); font-size: 12.5px; }
 @media (max-width: 760px) { [data-theme="jarvis"] .main::before { left: 0; } }
 @media (prefers-reduced-motion: reduce) { [data-theme="jarvis"] .stat::after, [data-theme="jarvis"] .main::before { animation: none; } [data-theme="jarvis"] .main::before { display: none; } }
+
+/* ---------- Brain ---------- */
+.brain-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr); }
+#brain-src { margin-left: auto; max-width: 260px; }
+.brain-wrap { position: relative; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--live) 7%, transparent), transparent 70%); }
+#brain { display: block; cursor: crosshair; }
+.brain-tip { position: absolute; z-index: 2; pointer-events: none; min-width: 160px; max-width: 220px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+.brain-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--text-secondary); align-items: center; }
+.brain-leg .lg { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+.lg.core { background: var(--live); box-shadow: 0 0 8px var(--live); } .lg.node { border: 2px solid var(--series-1); }
+.lg.mcp { border: 2px solid var(--series-4); } .lg.spike { background: var(--live); width: 6px; height: 6px; box-shadow: 0 0 10px var(--live); }
+.thoughts li { grid-template-columns: 44px 10px minmax(0, 1fr); }
+.thoughts .x b { font-weight: 600; color: var(--text-primary); } .thoughts .mono { font-family: var(--mono); font-size: 11.5px; }
+.thoughts .x .sub { margin-left: 4px; }
+@media (max-width: 1100px) { .brain-cols { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -587,6 +604,7 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
     <a href="#/" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Overview<span class="badge amber" id="nb-needs" title="Needs you"></span></a>
     <a href="#/sessions" data-nav="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>Sessions<span class="badge cyan" id="nb-live" title="Running now"></span></a>
     <a href="#/tasks" data-nav="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Tasks<span class="badge grey" id="board-badge" title="Open"></span></a>
+    <a href="#/brain" data-nav="brain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M10 10.5 6.3 7M14 10.5 17.7 7M10 13.5 6.3 17M14 13.5 17.7 17"/></svg>Brain<span class="badge cyan" id="nb-brain" title="Tool calls in the last minute"></span></a>
     <a href="#/analytics" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</a>
     <a href="#/settings" data-nav="settings" class="opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</a>
   </div>
@@ -682,6 +700,15 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
   </div>
   <div class="board" id="board"></div>
 </div>
+</section>
+
+<section class="view" id="v-brain" hidden>
+  <div class="cols brain-cols">
+    <section class="panel"><div class="ph"><h2>How Claude works</h2><select id="brain-src" aria-label="Which sessions"></select><span class="aside" id="brain-note"></span></div>
+      <div class="brain-wrap" id="brain-wrap"><canvas id="brain" role="img" aria-label="Claude in the middle, linked to the tools, subagents, skills and MCP servers it used"></canvas><div class="brain-tip" id="brain-tip" hidden></div></div>
+      <div class="brain-leg"><span><i class="lg core"></i>Claude</span><span><i class="lg node"></i>tools it called (size = how often)</span><span><i class="lg mcp"></i>MCP servers</span><span><i class="lg spike"></i>a call right now</span><span class="sub">The faint dots behind are decoration.</span></div></section>
+    <section class="panel"><div class="ph"><h2>Thoughts</h2><span class="aside">latest tool calls</span></div><ul class="feed thoughts" id="thoughts"></ul></section>
+  </div>
 </section>
 
 <section class="view" id="v-analytics" hidden>
@@ -1412,7 +1439,7 @@ function renderBoard() {
 
 // ---------- pages: #/ (overview), #/sessions, #/session/<id>, #/tasks[/board], #/analytics, #/settings ----------
 let VIEW = "overview", SID = null, TASKMODE = "list";
-const TITLES = {overview: "Overview", sessions: "Sessions", session: "Session", tasks: "Tasks", analytics: "Analytics", settings: "Settings"};
+const TITLES = {overview: "Overview", sessions: "Sessions", session: "Session", tasks: "Tasks", brain: "Brain", analytics: "Analytics", settings: "Settings"};
 function route() {
   if (location.hash === "#board") { history.replaceState(null, "", "#/tasks/board"); }
   const [, v = "", arg = ""] = location.hash.match(/^#\/?([a-z]*)\/?(.*)$/) || [];
@@ -1427,6 +1454,7 @@ function route() {
   $("#page-title").textContent = TITLES[VIEW];
   document.title = VIEW === "overview" ? "Session Pulse" : `${TITLES[VIEW]} · Session Pulse`;
   $("#range").hidden = VIEW === "session" || VIEW === "settings" || VIEW === "overview";
+  if (VIEW === "brain") brainStart(); else brainStop();
   $("#tasks-list").hidden = TASKMODE !== "list"; $("#boardview").hidden = VIEW !== "tasks" || TASKMODE !== "board";
   document.querySelectorAll("#tasks-mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === TASKMODE));
   if (was !== VIEW + SID) scrollTo(0, 0);
@@ -1697,16 +1725,156 @@ addEventListener("keydown", ev => {
   if (k === "o" || k === "enter") row.querySelector("a.b1, a.b2")?.click();
 });
 
+
+// ---------- Brain: Claude, the tools it calls, its subagents and MCP servers, live ----------
+const FAMS = {"Shell": ["Bash", "BashOutput", "KillShell", "KillBash", "Monitor"], "Read files": ["Read", "NotebookRead"],
+  "Edit files": ["Edit", "Write", "MultiEdit", "NotebookEdit"], "Search": ["Grep", "Glob", "LS", "ToolSearch"],
+  "Web": ["WebFetch", "WebSearch"], "Subagents": ["Task", "Agent", "SendMessage"], "Skills": ["Skill"],
+  "Planning": ["TodoWrite", "ExitPlanMode", "EnterPlanMode", "TaskCreate", "TaskUpdate", "TaskList"], "Asks you": ["AskUserQuestion"]};
+const famOf = n => n.startsWith("mcp__") ? "mcp:" + n.split("__")[1] : (Object.keys(FAMS).find(f => FAMS[f].includes(n)) || "Other");
+const famLabel = f => f.startsWith("mcp:") ? f.slice(4) : f;
+const BR = {nodes: [], edges: [], neurons: [], parts: [], seen: "", raf: 0, w: 0, h: 0, hover: null, src: "", feedKey: ""};
+function brainSources() {
+  const live = DATA.sessions.filter(isLive), recent = DATA.sessions.filter(s => !isLive(s) && (s.recent_tools || []).length)
+    .sort((a, b) => (b.end || "").localeCompare(a.end || ""));
+  return [["", "All sessions in range"], ...live.map(s => [s.id, "● " + shortP(s.project) + " (running)"]), ...recent.slice(0, 8).map(s => [s.id, shortP(s.project) + " · " + fmtD(s.end)])];
+}
+function brainModel() {
+  const src = BR.src ? DATA.sessions.filter(s => s.id === BR.src) : DATA.sessions.filter(inRange);
+  const count = {}, viaAgent = {};
+  for (const s of src) {
+    for (const [n, c] of Object.entries(s.tool_names || {})) count[famOf(n)] = (count[famOf(n)] || 0) + c;
+    for (const [n, c] of Object.entries(s.agent_tools || {})) { const f = famOf(n); count[f] = (count[f] || 0) + c; viaAgent[f] = (viaAgent[f] || 0) + c; }
+  }
+  return {src, count, viaAgent};
+}
+function brainLayout() {
+  const {src, count, viaAgent} = brainModel(), w = BR.w, h = BR.h, cx = w / 2, cy = h / 2, R = Math.min(w, h);
+  const fams = Object.entries(count).filter(([, c]) => c).sort((a, b) => b[1] - a[1]);
+  const inner = fams.filter(([f]) => !f.startsWith("mcp:")), outer = fams.filter(([f]) => f.startsWith("mcp:"));
+  const max = Math.max(1, ...fams.map(([, c]) => c));
+  const core = {id: "core", label: BR.src ? shortP(src[0]?.project) : "Claude", x: cx, y: cy, r: Math.max(26, R * .055), kind: "core", count: fams.reduce((a, [, c]) => a + c, 0)};
+  const place = (list, radius, kind, turn) => list.map(([f, c], i) => { const a = turn + (i / Math.max(1, list.length)) * Math.PI * 2;
+    return {id: f, label: famLabel(f), x: cx + Math.cos(a) * radius * (w > h ? 1.25 : 1), y: cy + Math.sin(a) * radius, r: 9 + 20 * Math.sqrt(c / max), kind, count: c, fam: f, k: i}; });
+  BR.nodes = [core, ...place(inner, R * .31, "tool", -Math.PI / 2), ...place(outer, R * .45, "mcp", -Math.PI / 2 + .35)];
+  const byId = Object.fromEntries(BR.nodes.map(n => [n.id, n])), agentHub = byId["Subagents"];
+  BR.edges = BR.nodes.slice(1).map(n => ({a: core, b: n, w: n.count / max}));
+  if (agentHub) for (const [f, c] of Object.entries(viaAgent)) if (byId[f] && f !== "Subagents") BR.edges.push({a: agentHub, b: byId[f], w: c / max, agent: true});
+  if (!BR.neurons.length || BR.neurons.w !== w) {  // decoration: a faint field of neurons
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    BR.neurons = Array.from({length: Math.round(w * h / 9000)}, () => ({x: rnd() * w, y: rnd() * h, p: rnd() * 6.28}));
+    BR.neurons.w = w;
+  }
+}
+function brainColors() {
+  const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
+  return {live: v("--live"), accent: v("--accent"), text: v("--text-primary"), muted: v("--text-muted"), grid: v("--grid"), bg: v("--surface-1"),
+    fam: f => f.startsWith("mcp:") ? v("--series-4") : ({"Shell": v("--series-2"), "Read files": v("--series-6"), "Edit files": v("--series-1"),
+      "Search": v("--series-7"), "Web": v("--series-3"), "Subagents": v("--warn"), "Skills": v("--series-5"), "Planning": v("--good"), "Asks you": v("--crit")}[f] || v("--other"))};
+}
+function brainResize() {
+  const wrap = $("#brain-wrap"), c = $("#brain"), dpr = devicePixelRatio || 1;
+  BR.w = wrap.clientWidth; BR.h = Math.max(420, Math.min(700, Math.round(BR.w * .72)));
+  c.width = BR.w * dpr; c.height = BR.h * dpr; c.style.width = BR.w + "px"; c.style.height = BR.h + "px";
+  c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0); brainLayout();
+}
+function brainSpikes() {  // new tool calls since the last look become bright pulses
+  const byFam = Object.fromEntries(BR.nodes.map(n => [n.fam, n])), core = BR.nodes[0];
+  const calls = (BR.src ? DATA.sessions.filter(s => s.id === BR.src) : DATA.sessions).flatMap(s => s.recent_tools || []).sort((a, b) => a.t.localeCompare(b.t));
+  const first = !BR.seen; const since = BR.seen || new Date(Date.now() - 20e3).toISOString();
+  calls.filter(r => r.t > since).slice(-12).forEach((r, i) => { const to = byFam[famOf(r.tool)]; if (!to) return;
+    const from = r.agent && byFam["Subagents"] ? byFam["Subagents"] : core;
+    BR.parts.push({a: from, b: to, t: -i * (first ? .35 : .15), spike: true}); });
+  if (calls.length) BR.seen = calls[calls.length - 1].t; else if (first) BR.seen = new Date().toISOString();
+}
+function brainFrame(now) {
+  const c = $("#brain"), g = c.getContext("2d"), C = brainColors(), w = BR.w, h = BR.h, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  g.clearRect(0, 0, w, h);
+  for (const n of BR.neurons) {  // decoration
+    const tw = still ? .35 : .25 + .2 * Math.sin(now / 1400 + n.p);
+    g.globalAlpha = tw; g.fillStyle = C.muted; g.beginPath(); g.arc(n.x, n.y, 1.3, 0, 6.28); g.fill();
+  }
+  g.globalAlpha = .07; g.strokeStyle = C.muted; g.lineWidth = 1;
+  for (let i = 0; i < BR.neurons.length; i += 2) { const a = BR.neurons[i], b = BR.neurons[(i * 7 + 3) % BR.neurons.length];
+    if (Math.hypot(a.x - b.x, a.y - b.y) < 140) { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } }
+  for (const e of BR.edges) {  // synapses: width by use
+    const col = C.fam(e.b.fam); g.globalAlpha = .18 + .45 * Math.sqrt(e.w); g.strokeStyle = col; g.lineWidth = .8 + 3.5 * Math.sqrt(e.w);
+    g.setLineDash(e.agent ? [4, 5] : []); g.beginPath(); g.moveTo(e.a.x, e.a.y);
+    const mx = (e.a.x + e.b.x) / 2 + (e.b.y - e.a.y) * .12, my = (e.a.y + e.b.y) / 2 - (e.b.x - e.a.x) * .12;
+    g.quadraticCurveTo(mx, my, e.b.x, e.b.y); g.stroke(); g.setLineDash([]);
+    if (!still && Math.random() < .012 + .05 * e.w) BR.parts.push({a: e.a, b: e.b, t: 0});  // ambient signals, more on busy links
+  }
+  const lit = {};
+  BR.parts = BR.parts.filter(p => (p.t += p.spike ? .022 : .009) < 1);
+  for (const p of BR.parts) { if (p.t < 0) continue;
+    const mx = (p.a.x + p.b.x) / 2 + (p.b.y - p.a.y) * .12, my = (p.a.y + p.b.y) / 2 - (p.b.x - p.a.x) * .12, u = 1 - p.t;
+    const x = u * u * p.a.x + 2 * u * p.t * mx + p.t * p.t * p.b.x, y = u * u * p.a.y + 2 * u * p.t * my + p.t * p.t * p.b.y;
+    const col = p.spike ? C.live : C.fam(p.b.fam);
+    g.globalAlpha = p.spike ? 1 : .7; g.fillStyle = col; g.shadowColor = col; g.shadowBlur = p.spike ? 18 : 8;
+    g.beginPath(); g.arc(x, y, p.spike ? 3.6 : 2, 0, 6.28); g.fill(); g.shadowBlur = 0;
+    if (p.spike && p.t > .9) lit[p.b.id] = 1;
+  }
+  for (const n of BR.nodes) {
+    const col = n.kind === "core" ? C.live : C.fam(n.fam), pulse = still ? 0 : Math.sin(now / 900 + (n.k || 0)) * 1.5;
+    BR.flash = BR.flash || {}; if (lit[n.id]) BR.flash[n.id] = now;
+    const f = BR.flash[n.id] ? Math.max(0, 1 - (now - BR.flash[n.id]) / 900) : 0;
+    g.globalAlpha = .16 + .3 * f; g.fillStyle = col; g.beginPath(); g.arc(n.x, n.y, n.r + 8 + pulse + 10 * f, 0, 6.28); g.fill();
+    g.globalAlpha = 1; g.fillStyle = C.bg; g.strokeStyle = col; g.lineWidth = n.kind === "core" ? 2.5 : 1.8;
+    g.shadowColor = col; g.shadowBlur = n.kind === "core" ? 24 : 10 + 20 * f;
+    g.beginPath(); g.arc(n.x, n.y, n.r, 0, 6.28); g.fill(); g.stroke(); g.shadowBlur = 0;
+    if (n.kind === "core") { g.globalAlpha = .9; g.strokeStyle = col; g.lineWidth = 1; g.setLineDash([3, 6]);
+      g.beginPath(); g.arc(n.x, n.y, n.r + 16, now / 4000, now / 4000 + 5.2); g.stroke(); g.setLineDash([]); }
+    g.globalAlpha = BR.hover && BR.hover !== n ? .55 : 1; g.fillStyle = n.kind === "core" ? C.text : C.text;
+    g.font = `${n.kind === "core" ? 600 : 500} ${n.kind === "core" ? 13 : 12}px ${getComputedStyle(document.body).fontFamily}`;
+    g.textAlign = "center"; g.fillText(n.label, n.x, n.y + n.r + (n.kind === "core" ? 30 : 16));
+    g.fillStyle = C.muted; g.font = `11px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
+    g.fillText(fmtN(n.count), n.x, n.y + 4);
+  }
+  g.globalAlpha = 1;
+  if (VIEW === "brain" && !still) BR.raf = requestAnimationFrame(brainFrame);
+}
+function renderBrain() {
+  const sel = $("#brain-src"), opts = brainSources();
+  const html = opts.map(([v, l]) => `<option value="${esc(v)}"${v === BR.src ? " selected" : ""}>${esc(l)}</option>`).join("");
+  if (sel.dataset.sig !== html && document.activeElement !== sel) { sel.innerHTML = html; sel.dataset.sig = html; }
+  if (!opts.some(([v]) => v === BR.src)) BR.src = "";
+  brainLayout(); brainSpikes();
+  const {src, count} = brainModel(), calls = Object.values(count).reduce((a, b) => a + b, 0);
+  $("#brain-note").textContent = `${fmtN(calls)} tool calls · ${plural(src.length, "session")}${BR.src ? "" : RANGE ? ` · last ${RANGE === 1 ? "day" : RANGE + " days"}` : ""}`;
+  const feed = (BR.src ? src : DATA.sessions).flatMap(s => (s.recent_tools || []).map(r => ({...r, p: s.project}))).sort((a, b) => b.t.localeCompare(a.t)).slice(0, 24);
+  const key = feed.map(r => r.t + r.tool).join();
+  if (key !== BR.feedKey) { BR.feedKey = key; const C = brainColors();
+    $("#thoughts").innerHTML = feed.map(r => `<li><span class="t">${fmtT(r.t)}</span><span class="dot" style="color:${C.fam(famOf(r.tool))}"></span><span class="x"><b>${esc(famLabel(famOf(r.tool)))}</b> ${esc(r.tool.startsWith("mcp__") ? r.tool.split("__").pop() : r.tool)}${r.hint ? ` · <span class="mono">${esc(r.hint)}</span>` : ""}${r.agent ? ` <span class="tagk review">subagent</span>` : ""} <span class="sub">${esc(shortP(r.p))}</span></span></li>`).join("")
+      || `<li class="empty2">No tool calls in the last day. They show up here as sessions work.</li>`; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) brainFrame(performance.now());
+}
+function brainStart() { if (BR.raf) return; brainResize(); BR.raf = requestAnimationFrame(brainFrame); }
+function brainStop() { cancelAnimationFrame(BR.raf); BR.raf = 0; }
+$("#brain-src").addEventListener("change", ev => { BR.src = ev.target.value; BR.seen = ""; BR.parts = []; renderBrain(); });
+addEventListener("resize", () => { if (VIEW === "brain") brainResize(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) brainStop(); else if (VIEW === "brain") brainStart(); });
+$("#brain").addEventListener("mousemove", ev => {
+  const r = ev.target.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const n = BR.nodes.find(n => Math.hypot(n.x - x, n.y - y) < n.r + 6), tip = $("#brain-tip");
+  BR.hover = n || null; if (!n) { tip.hidden = true; return; }
+  const hints = (BR.src ? DATA.sessions.filter(s => s.id === BR.src) : DATA.sessions).flatMap(s => s.recent_tools || []).filter(c => famOf(c.tool) === n.fam && c.hint).slice(-5).map(c => c.hint);
+  tip.innerHTML = `<b>${esc(n.label)}</b><div>${fmtN(n.count)} calls${n.kind === "core" ? " in all" : ""}</div>${hints.length ? `<div class="sub">recently: ${esc([...new Set(hints)].join(", "))}</div>` : ""}`;
+  tip.style.left = Math.min(x + 14, r.width - 220) + "px"; tip.style.top = (y + 14) + "px"; tip.hidden = false;
+});
+$("#brain").addEventListener("mouseleave", () => { $("#brain-tip").hidden = true; BR.hover = null; });
+
 // ---------- wiring ----------
 function render() {
   if (!DATA) return;
   const needs = needsItems(), open = (DATA.todos || []).filter(isOpen).length, live = DATA.sessions.filter(isLive).length;
-  $("#board-badge").textContent = open || ""; $("#nb-needs").textContent = needsCount(needs) || ""; $("#nb-live").textContent = live || "";
+  $("#board-badge").textContent = open || "";
+  const minute = Date.now() - 60e3; $("#nb-brain").textContent = DATA.sessions.reduce((a, s) => a + (s.recent_tools || []).filter(r => Date.parse(r.t) > minute).length, 0) || ""; $("#nb-needs").textContent = needsCount(needs) || ""; $("#nb-live").textContent = live || "";
   const sessions = DATA.sessions.filter(inRange);
   if (VIEW === "overview") renderOverview(needs);
   else if (VIEW === "sessions") renderHistory(sessions);
   else if (VIEW === "session") renderSession(SID);
   else if (VIEW === "tasks") TASKMODE === "board" ? renderBoard() : renderTodos();
+  else if (VIEW === "brain") renderBrain();
   else if (VIEW === "analytics") { renderKpis(sessions); renderHeat(); renderLast30(); renderUsage(); renderHours(); renderProjects(sessions); renderEvents(); renderLearn(); }
   else if (VIEW === "settings") renderSettings();
 }
