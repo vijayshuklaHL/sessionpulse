@@ -8,6 +8,7 @@
 - **Command bar** (`Ctrl+K` or `/`): jump to any page, session or task; mark Needs you items done, accept all new follow-ups, copy a resume command, switch theme, brief me. On the Overview, `J`/`K` move through Needs you, `D` marks done, `O` opens; `B` briefs.
 - **Jarvis theme:** a holographic HUD look (grid, corner brackets, rotating rings, scan line, glowing numbers); the Theme button now cycles dark, light and Jarvis.
 - Overview: the first item in Needs you is a large **Next up** card; new rows ease in; sparklines are filled; a working session's card shows a moving pulse.
+- Fixed: a running session could vanish from the dashboard ("0 working · 0 idle"): a just-started or resumed session whose `sessions/*.json` has no `status` yet was skipped, a file caught mid-write was dropped, and the start events from the hooks were only used when no file was readable at all. Now the status defaults to idle, the read is retried, and start events fill in any session without a readable file.
 
 ## 0.3.0 (2026-12-01)
 

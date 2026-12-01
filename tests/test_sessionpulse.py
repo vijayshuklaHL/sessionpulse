@@ -126,6 +126,24 @@ class ReaderTests(Fixture):
         s = reader.snapshot(self.cfg)["sessions"][0]
         self.assertEqual((s["state"], s["exit_reason"]), ("exited", "logout"))
 
+    def test_just_resumed_session_without_status_is_live(self):
+        t = self.t0
+        self.write([user(t, "hi"), assistant(t, "m1", 1)])
+        (self.cfg.claude / "sessions" / "1.json").write_text(json.dumps(
+            {"pid": os.getpid(), "sessionId": SID, "kind": "interactive"}))  # no status yet
+        s = reader.snapshot(self.cfg)["sessions"][0]
+        self.assertEqual(s["state"], "idle")
+
+    def test_half_written_live_file_falls_back_to_the_start_event(self):
+        t = self.t0
+        self.write([user(t, "hi"), assistant(t, "m1", 1)])
+        (self.cfg.claude / "sessions" / "1.json").write_text('{"pid": 12, "sessionId": "')  # caught mid-write
+        self.cfg.data.mkdir(parents=True)
+        self.cfg.events_file.write_text(json.dumps(
+            {"ts": t.isoformat(), "event": "SessionStart", "session": SID, "pid": os.getpid()}) + "\n")
+        with unittest.mock.patch.object(reader.time, "sleep"):
+            self.assertEqual(reader.snapshot(self.cfg)["sessions"][0]["state"], "running")
+
     def test_dead_pid_is_not_live(self):
         t = self.t0
         self.write([user(t, "hi"), assistant(t, "m1", 1)])

@@ -12,6 +12,7 @@ of raising. The dashboard shows those warnings so a Claude Code update that
 changes a format is visible rather than silently producing wrong numbers.
 """
 import json
+import time
 import os
 import re
 import threading
@@ -23,7 +24,7 @@ from . import learn, todos
 from .config import Config
 
 TESTED_CLI = (2, 1)  # newest Claude Code minor version these parsers were checked against
-LIVE_KEYS = ("pid", "sessionId", "status")
+LIVE_KEYS = ("pid", "sessionId")  # status can be missing on a session that was just started or resumed
 
 _cache = {}  # path -> (mtime_ns, size, summary)
 lock = threading.Lock()
@@ -183,9 +184,14 @@ def read_live(claude: Path, health, events=None):
     d = claude / "sessions"
     if d.is_dir():
         for p in d.glob("*.json"):
-            try:
-                j = json.loads(p.read_text())
-            except (OSError, ValueError):
+            j = None
+            for attempt in range(3):  # Claude Code rewrites these files; a read can catch one half-written
+                try:
+                    j = json.loads(p.read_text())
+                    break
+                except (OSError, ValueError):
+                    time.sleep(0.05)
+            if j is None:
                 continue
             if not isinstance(j, dict) or any(k not in j for k in LIVE_KEYS):
                 health["live_unrecognised"] += 1
@@ -193,15 +199,14 @@ def read_live(claude: Path, health, events=None):
             if not pid_alive(j.get("pid")):
                 continue
             live[j["sessionId"]] = {
-                "pid": j.get("pid"), "status": j.get("status"), "name": j.get("name"),
+                "pid": j.get("pid"), "status": j.get("status") or "idle", "name": j.get("name"),
                 "kind": j.get("kind"), "entrypoint": j.get("entrypoint"),
                 "startedAt": j.get("startedAt"),
                 "updatedAt": j.get("statusUpdatedAt") or j.get("updatedAt"),
             }
-    # Fallback: if sessions/ yielded nothing, infer live sessions from events.
-    # A session is live if its most recent event is a SessionStart (not an End)
-    # and the captured pid is still running.
-    if not live and events:
+    # Also from events, for sessions without a usable sessions/*.json (older layouts, a file
+    # caught mid-write): live if the most recent event is a SessionStart and its pid still runs.
+    if events:
         latest = {}  # sid -> most recent event
         for e in events:
             sid = e.get("session")
@@ -209,7 +214,7 @@ def read_live(claude: Path, health, events=None):
             if sid and ev in ("SessionStart", "SessionEnd"):
                 latest[sid] = e
         for sid, e in latest.items():
-            if e.get("event") != "SessionStart":
+            if e.get("event") != "SessionStart" or sid in live:
                 continue
             pid = e.get("pid")
             if pid and pid_alive(pid):
