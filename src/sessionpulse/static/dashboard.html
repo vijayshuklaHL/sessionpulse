@@ -608,40 +608,90 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
 .thoughts .x b { font-weight: 600; color: var(--text-primary); } .thoughts .mono { font-family: var(--mono); font-size: 11.5px; }
 .thoughts .x .sub { margin-left: 4px; }
 @media (max-width: 1100px) { .brain-cols { grid-template-columns: minmax(0, 1fr); } }
-.ask-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 1.15fr); align-items: start; }
-.ask-main { display: flex; flex-direction: column; }
-.ask-log { flex: 1; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; min-height: 300px; max-height: calc(100vh - 290px); padding: 4px 2px 12px; }
-.ask-q { align-self: flex-end; max-width: 78%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px 14px 4px 14px; padding: 9px 14px; white-space: pre-wrap; }
-.ask-a { max-width: 92%; line-height: 1.6; color: var(--text-primary); }
-.ask-a p { margin: 0 0 8px; } .ask-a ul { margin: 0 0 8px; padding-left: 20px; } .ask-a li { margin: 2px 0; }
-.ask-a .who { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
-.ask-a .who .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.ask-a .meta { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
-.ask-a .meta button { font: inherit; background: none; border: 0; color: var(--text-secondary); cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
-.cite { display: inline-flex; align-items: center; gap: 4px; font: 500 11.5px var(--mono, ui-monospace, monospace); padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--text-secondary); text-decoration: none; vertical-align: 1px; white-space: nowrap; }
+/* Brief */
+.ask-main { display: flex; flex-direction: column; padding: 0; height: calc(100vh - 110px); min-height: 520px; max-height: 1100px; }
+.ask-main.filled { max-height: none; }
+.ask-head { display: flex; align-items: center; gap: 14px; padding: 18px 22px 16px; border-bottom: 1px solid var(--border); border-radius: 15px 15px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent); cursor: grab; }
+.ask-orb { width: 38px; height: 38px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--live) 14%, transparent), 0 0 22px color-mix(in srgb, var(--live) 30%, transparent); }
+.ask-main.busy .ask-orb { animation: orb 1.1s ease-in-out infinite; }
+.ask-hello { min-width: 0; flex: 1; } .ask-hello h2 { margin: 0; font-size: 18px; } .ask-hello p { margin: 2px 0 0; font-size: 12.5px; color: var(--text-muted); }
+.ask-model { font: 500 11.5px var(--mono, monospace); color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.ask-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; padding: 0; }
+.ask-icon[hidden] { display: none; }
+.ask-icon:hover { color: var(--text-primary); border-color: var(--accent); } .ask-icon svg, .ask-send svg, .cite svg, .ask-tool svg, .ask-sugs svg, .ask-trust svg, .ask-acts svg { width: 15px; height: 15px; flex: none; }
+.ask-log { flex: 1 1 0; display: flex; flex-direction: column; gap: 22px; overflow-y: auto; min-height: 0; padding: 22px 22px 14px; scroll-behavior: smooth; }
+.ask-q { align-self: flex-end; max-width: 76%; padding: 10px 15px; white-space: pre-wrap; line-height: 1.5; border-radius: 16px 16px 4px 16px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); color: var(--text-primary); }
+.ask-a { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; max-width: 94%; }
+.ask-a > .orb { width: 26px; height: 26px; margin-top: 2px; }
+.ask-a .who { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; } .ask-a .who b { color: var(--text-secondary); font-weight: 600; margin-right: 6px; }
+.ask-body { line-height: 1.62; color: var(--text-primary); font-size: 14px; }
+.ask-body p { margin: 0 0 10px; }
+.ask-body ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.ask-body li { position: relative; padding-left: 18px; }
+.ask-body li::before { content: ""; position: absolute; left: 3px; top: .68em; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 75%, transparent); }
+.ask-body h4 { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary); }
+.ask-body h4::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: var(--accent); }
+.ask-body h4:first-child { margin-top: 2px; }
+.cite { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; line-height: 1; padding: 4px 8px 4px 6px; margin: 0 2px; border-radius: 7px; text-decoration: none; vertical-align: 1px;
+  white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-secondary); }
+.cite.s svg { color: var(--live); } .cite.t svg { color: var(--accent); } .cite.done svg { color: var(--success, #35D399); }
 .cite:hover { color: var(--text-primary); border-color: var(--accent); }
-.ask-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.ask-acts .b2 { font-size: 12.5px; padding: 5px 12px; } .ask-acts .b2[disabled] { opacity: .55; cursor: default; }
-.ask-err { color: var(--danger, #FF667A); font-size: 13px; }
-.ask-think { color: var(--text-muted); font-size: 13px; display: flex; gap: 8px; align-items: center; }
-.ask-think i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: askp 1.2s infinite ease-in-out; }
-.ask-think i:nth-child(2) { animation-delay: .2s; } .ask-think i:nth-child(3) { animation-delay: .4s; }
-@keyframes askp { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .ask-think i { animation: none; } }
-.ask-form { display: flex; gap: 10px; align-items: flex-end; border-top: 1px solid var(--border); padding-top: 14px; margin-top: 6px; }
-.ask-form textarea { flex: 1; resize: none; font: inherit; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-height: 44px; max-height: 180px; }
-.ask-form textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.ask-form .b1 { height: 44px; padding: 0 20px; }
-.ask-sugs { display: flex; flex-direction: column; gap: 8px; }
-.ask-sugs button { font: inherit; font-size: 13px; text-align: left; color: var(--text-secondary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; cursor: pointer; }
-.ask-sugs button:hover { color: var(--text-primary); border-color: var(--accent); }
-.ask-how { line-height: 1.55; margin: 0 0 12px; }
-.ask-off { max-width: 620px; line-height: 1.6; } .ask-off pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
-.ask-empty { margin: 0; text-align: center; color: var(--text-muted); padding: 40px 12px; }
-.ask-empty b { display: block; color: var(--text-primary); font-size: 17px; margin-bottom: 6px; }
-
-@media (max-width: 700px) { .ask-log { max-height: none; overflow: visible; } .ask-q { max-width: 90%; } .ask-a { max-width: 100%; } }
+.cite .when { color: var(--text-muted); font-weight: 400; }
+.ask-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 2px; padding: 10px 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.ask-acts .lbl { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); margin-right: 2px; }
+.ask-acts button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+.ask-acts button:hover:not([disabled]) { border-color: var(--accent); } .ask-acts button[disabled] { opacity: .6; cursor: default; }
+.ask-acts button .sub { margin-left: 2px; }
+.ask-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; font-size: 11.5px; color: var(--text-muted); }
+.ask-tool { display: inline-flex; align-items: center; gap: 5px; font: inherit; color: var(--text-secondary); background: none; border: 0; padding: 3px 6px; margin-left: -6px; border-radius: 6px; cursor: pointer; }
+.ask-tool:hover { background: var(--surface-2); color: var(--text-primary); }
+.ask-foot .tools { display: inline-flex; gap: 6px; margin-left: auto; }
+.ask-think .lines { display: grid; gap: 8px; padding-top: 6px; }
+.ask-think .lines i { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--surface-2), color-mix(in srgb, var(--accent) 22%, var(--surface-2)), var(--surface-2)); background-size: 200% 100%; animation: shim 1.4s linear infinite; }
+.ask-think .lines i:nth-child(1) { width: 82%; } .ask-think .lines i:nth-child(2) { width: 64%; } .ask-think .lines i:nth-child(3) { width: 72%; }
+@keyframes shim { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.ask-err { display: flex; gap: 8px; align-items: flex-start; color: var(--danger, #FF667A); font-size: 13px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--danger, #FF667A) 9%, transparent); }
+.ask-form { padding: 12px 22px 16px; border-top: 1px solid var(--border); position: sticky; bottom: 0; z-index: 2; background: var(--surface-1); border-radius: 0 0 15px 15px; }
+[data-theme="jarvis"] .ask-form { background: var(--bg); }
+.ask-box { display: flex; align-items: flex-end; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 6px 6px 6px 16px; transition: border-color .15s, box-shadow .15s; }
+.ask-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.ask-box textarea { flex: 1; resize: none; font: inherit; font-size: 14px; line-height: 1.5; color: var(--text-primary); background: transparent; border: 0; outline: 0; padding: 7px 0; min-height: 22px; max-height: 180px; }
+.ask-send { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px; border: 0; cursor: pointer; background: var(--accent); color: var(--accent-on); }
+.ask-send[disabled] { opacity: .45; cursor: default; } .ask-send svg { width: 17px; height: 17px; }
+.ask-hint { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 11.5px; color: var(--text-muted); }
+.ask-hint kbd { font: 500 10.5px var(--mono, monospace); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--text-secondary); }
+.ask-empty { margin: auto 0; padding: 12px 0; text-align: center; }
+.ask-empty .orb { width: 54px; height: 54px; margin: 0 auto 14px; display: block; box-shadow: 0 0 0 6px color-mix(in srgb, var(--live) 12%, transparent), 0 0 34px color-mix(in srgb, var(--live) 32%, transparent); }
+.ask-empty h3 { margin: 0 0 6px; font-size: 20px; color: var(--text-primary); } .ask-empty p { margin: 0 auto 20px; max-width: 460px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.ask-start { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; text-align: left; max-width: 620px; margin: 0 auto; }
+.ask-sugs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-sugs button { border-radius: 999px; padding: 6px 12px 6px 6px; gap: 7px; font-size: 12.5px; }
+.ask-sugs .ic { width: 24px; height: 24px; border-radius: 50%; } .ask-sugs .ic svg { width: 13px; height: 13px; }
+.ask-sugs button, .ask-start button { display: flex; align-items: center; gap: 10px; font: inherit; font-size: 13px; text-align: left; color: var(--text-secondary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: border-color .15s, transform .15s; }
+.ask-sugs button:hover, .ask-start button:hover { color: var(--text-primary); border-color: var(--accent); transform: translateY(-1px); }
+.ask-start .ic { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.ask-start .ic svg { width: 16px; height: 16px; }
+.ask-sugs .ic { flex: none; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.ask-start b { display: block; color: var(--text-primary); font-weight: 600; font-size: 13px; } .ask-start small { color: var(--text-muted); font-size: 12px; }
+.ask-today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ask-today > div { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; }
+.ask-today .v { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.ask-today .l { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+.ask-today .v.cyan { color: var(--live); } .ask-today .v.green { color: var(--success, #35D399); } .ask-today .v.amber { color: var(--warn, #FFB547); } .ask-today .v.violet { color: var(--accent); }
+.ask-trust { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ask-trust li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+.ask-trust li .ic { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 9px; color: var(--success, #35D399); background: color-mix(in srgb, var(--success, #35D399) 12%, transparent); }
+.ask-trust b { display: block; color: var(--text-primary); font-weight: 600; font-size: 12.5px; }
+.ask-trust .ic svg { width: 14px; height: 14px; }
+.ask-off { padding: 8px 0; max-width: 620px; line-height: 1.6; color: var(--text-secondary); } .ask-off pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+[data-theme="jarvis"] .ask-head { background: linear-gradient(180deg, rgb(64 217 255 / .08), transparent); }
+[data-theme="jarvis"] .ask-hello h2 { letter-spacing: .12em; text-transform: uppercase; font-size: 15px; color: var(--live); }
+[data-theme="jarvis"] .ask-q { border-radius: 4px; } [data-theme="jarvis"] .ask-box, [data-theme="jarvis"] .ask-send { border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .ask-think .lines i, .ask-main.busy .ask-orb { animation: none; } .ask-sugs button, .ask-start button { transition: none; } }
+@media (max-width: 700px) { .ask-main { height: auto; min-height: 0; } .ask-form { position: static; } .ask-log { flex: none; max-height: none; overflow: visible; padding: 16px; min-height: 260px; } .ask-head, .ask-form { padding-left: 16px; padding-right: 16px; }
+  .ask-q { max-width: 90%; } .ask-a { max-width: 100%; } .ask-start { grid-template-columns: minmax(0, 1fr); } .ask-model { display: none; } }
 </style>
 </head>
 <body>
@@ -753,14 +803,19 @@ kbd { font: 10.5px var(--mono); border: 1px solid var(--border); border-bottom-w
 
 <section class="view" id="v-brief" hidden>
   <div class="dash" data-page="brief">
-    <section class="panel ask-main" data-k="chat" data-span="8" data-fill="#ask-log"><div class="ph"><h2>Ask about your work</h2><span class="aside" id="ask-note"></span></div>
+    <section class="panel ask-main" data-k="chat" data-span="8">
+      <header class="ask-head"><span class="orb ask-orb" aria-hidden="true"></span>
+        <div class="ask-hello"><h2 id="ask-hello">Brief</h2><p id="ask-note">Ask about your sessions, tasks and time</p></div>
+        <span class="ask-model" id="ask-model" hidden></span>
+        <button class="ask-icon" id="ask-clear" type="button" title="Clear the conversation" aria-label="Clear the conversation" hidden></button></header>
       <div class="ask-log" id="ask-log" aria-live="polite"></div>
-      <form class="ask-form" id="ask-form"><textarea id="ask-q" rows="2" maxlength="2000" placeholder="Ask anything about your sessions, tasks and time. Enter to send, Shift+Enter for a new line" aria-label="Your question"></textarea>
-        <button class="b1" id="ask-go" type="submit">Ask</button></form></section>
-      <section class="panel" data-k="suggest" data-span="4"><div class="ph"><h2>Try asking</h2></div><div class="ask-sugs" id="ask-sugs"></div></section>
-      <section class="panel" data-k="how" data-span="4"><div class="ph"><h2>How it answers</h2></div>
-        <p class="sub ask-how">Each question is one <code>claude -p</code> call on your Claude plan, with every tool turned off. Claude sees summaries only: the sessions in the range you ask about (project, times, what you asked, tools used, the follow-up summary), your to-dos and hours per day. Transcripts are never sent, and secrets are masked first. Links in an answer go to the sessions and tasks it used; suggested changes wait for your click.</p>
-        <button class="b2 sm" id="ask-clear" type="button">Clear the conversation</button></section>
+      <form class="ask-form" id="ask-form"><div class="ask-box">
+        <textarea id="ask-q" rows="1" maxlength="2000" placeholder="Ask about your work: a standup, what's blocked, where the time went…" aria-label="Your question"></textarea>
+        <button class="ask-send" id="ask-go" type="submit" aria-label="Ask" title="Ask (Enter)"></button></div>
+        <div class="ask-hint"><span><kbd>Enter</kbd> to ask · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</span><span id="ask-range"></span></div></form></section>
+    <section class="panel" data-k="today" data-span="4"><div class="ph"><h2>Today at a glance</h2><span class="aside" id="ask-day"></span></div><div class="ask-today" id="ask-today"></div></section>
+    <section class="panel" data-k="suggest" data-span="4"><div class="ph"><h2>Try asking</h2></div><div class="ask-sugs" id="ask-sugs"></div></section>
+    <section class="panel" data-k="how" data-span="4"><div class="ph"><h2>What Claude sees</h2></div><ul class="ask-trust" id="ask-trust"></ul></section>
   </div>
 </section>
 
@@ -2012,59 +2067,101 @@ $("#brain").addEventListener("dblclick", () => { BR.fit = true; brainFit(); if (
 
 // ---------- Brief: ask Claude about your work (#/brief) ----------
 let CHATS = null, ASKING = null, ASK_ERR = "";
+const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  check: svg('<path d="M20 6 9 17l-5-5"/>'), clip: svg('<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4"/>'),
+  block: svg('<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>'), clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  next: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'), cal: svg('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+  term: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>'), task: svg('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/>'),
+  copy: svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'), speak: svg('<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>'),
+  send: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'), trash: svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  doc: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'), off: svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/><path d="M3 3l18 18"/>'),
+  lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), hand: svg('<path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V4a1.5 1.5 0 0 1 3 0v6M15 10V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L2 14.5a1.5 1.5 0 0 1 2.4-1.8L6 14.5V8a1.5 1.5 0 0 1 3 0v3"/>'),
+  warn: svg('<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/>'),
+};
+const SUG_IC = [[/done|did i get/i, "check", "What got done"], [/standup/i, "clip", "Standup"], [/block/i, "block", "Blockers"],
+  [/time/i, "clock", "Where time went"], [/first|tomorrow|next/i, "next", "What's next"], [/week|review/i, "cal", "Weekly review"]];
+const sugOf = q => { const m = SUG_IC.find(([re]) => re.test(q)) || [null, "doc", "Ask"]; return {ic: IC[m[1]], tag: m[2]}; };
 async function askOpen() {
   if (CHATS !== null) return;
   try { const r = await fetch("/api/chats", {cache: "no-store"}); CHATS = r.ok ? await r.json() : []; } catch { CHATS = []; }
   renderAsk(true);
 }
-function askMd(text, refs) {  // the answer's small markdown: paragraphs, "- " bullets, **bold**, and [s:…] / [t:…] links
+function askMd(text, refs) {  // the answer's small markdown: headings, "- " bullets, **bold**, and [s:…] / [t:…] chips
   const sess = id8 => DATA.sessions.find(s => s.id.startsWith(id8)), task = id => (DATA.todos || []).find(t => t.id === id);
   const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[(s|t):([A-Za-z0-9]{2,12})\]/g, (m, k, id) => {
     if (k === "s") { const s = sess(id), full = refs?.sessions?.[id] || s?.id; if (!full) return "";
-      return `<a class="cite" href="#/session/${esc(full)}" title="${esc(s ? goalOf(s) : "a session")}">${esc(s ? shortP(s.project) : "session")} · ${esc(s ? fmtD(s.start) : id)}</a>`; }
-    const t = task(id); return `<a class="cite" href="#/tasks" title="${esc(t?.text || "a to-do")}">${t?.done_at ? "✓ " : ""}${esc((t?.text || "to-do").slice(0, 34))}${(t?.text || "").length > 34 ? "…" : ""}</a>`; });
+      return `<a class="cite s" href="#/session/${esc(full)}" title="${esc(s ? goalOf(s) : "a session")}">${IC.term}${esc(s ? shortP(s.project) : "session")}${s ? ` <span class="when">${esc(fmtD(s.start))}</span>` : ""}</a>`; }
+    const t = task(id), txt = t?.text || "to-do";
+    return `<a class="cite t${t?.done_at ? " done" : ""}" href="#/tasks" title="${esc(txt)}">${t?.done_at ? IC.check : IC.task}${esc(txt.length > 38 ? txt.slice(0, 37) + "…" : txt)}</a>`; });
   let html = "", list = false;
-  for (const line of String(text).split("\n")) {
-    const li = line.match(/^\s*[-*•]\s+(.*)$/);
+  for (const raw of String(text).split("\n")) {
+    const line = raw.trimEnd(), li = line.match(/^\s*[-*•]\s+(.*)$/);
     if (li) { if (!list) { html += "<ul>"; list = true; } html += `<li>${inline(li[1])}</li>`; continue; }
     if (list) { html += "</ul>"; list = false; }
-    if (line.trim()) html += `<p>${inline(line.replace(/^#+\s*/, ""))}</p>`;
+    if (!line.trim()) continue;
+    const head = line.match(/^#+\s*(.+)$/) || line.match(/^\*\*([^*]{1,60})\*\*:?$/) || line.match(/^([A-Z][^.!?*]{1,40}):$/);
+    html += head ? `<h4>${inline(head[1].replace(/:$/, ""))}</h4>` : `<p>${inline(line)}</p>`;
   }
   return html + (list ? "</ul>" : "");
 }
 function askActs(c, k) {
-  return (c.actions || []).map((a, j) => {
+  const btns = (c.actions || []).map((a, j) => {
     const done = c.applied?.includes(j);
-    if (a.type === "add_task") return `<button class="b2" data-act="${k}:${j}" ${done ? "disabled" : ""}>${done ? "Added: " : "Add to-do: "}${esc(a.text.slice(0, 70))}${a.project ? ` <span class="sub">${esc(shortP(a.project))}</span>` : ""}</button>`;
+    if (a.type === "add_task") return `<button type="button" data-act="${k}:${j}" ${done ? "disabled" : ""}>${done ? IC.check : IC.plus}${done ? "Added: " : ""}${esc(a.text.slice(0, 70))}${a.project ? ` <span class="sub">${esc(shortP(a.project))}</span>` : ""}</button>`;
     const t = (DATA.todos || []).find(x => x.id === a.id); if (!t) return "";
-    return `<button class="b2" data-act="${k}:${j}" ${done || t.done_at ? "disabled" : ""}>${done || t.done_at ? "Done: " : "Mark done: "}${esc(t.text.slice(0, 70))}</button>`;
+    const off = done || t.done_at;
+    return `<button type="button" data-act="${k}:${j}" ${off ? "disabled" : ""}>${IC.check}${off ? "Done: " : "Mark done: "}${esc(t.text.slice(0, 70))}</button>`;
   }).join("");
+  return btns ? `<div class="ask-acts"><span class="lbl">Suggested</span>${btns}</div>` : "";
+}
+const greet = () => { const h = new Date().getHours(); return h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
+function askToday() {
+  const today = dkey(new Date()), hrs = DATA.sessions.reduce((a, s) => a + (s.hours_by_day?.[today] || 0), 0);
+  const sess = DATA.sessions.filter(s => s.hours_by_day?.[today]).length, live = DATA.sessions.filter(isLive).length;
+  const done = (DATA.todos || []).filter(i => i.done_at && dkey(new Date(i.done_at)) === today).length, needs = needsCount(needsItems());
+  $("#ask-day").textContent = new Date().toLocaleDateString(undefined, {weekday: "short", day: "numeric", month: "short"});
+  $("#ask-today").innerHTML = [[fmtH(hrs), "active with Claude", "cyan"], [sess, `sessions${live ? ` · ${live} running` : ""}`, "violet"],
+    [done, "tasks done", "green"], [needs, "need you", "amber"]].map(([v, l, c]) => `<div><span class="v ${c}">${esc(v)}</span><span class="l">${esc(l)}</span></div>`).join("");
 }
 function renderAsk(scroll) {
-  const B = DATA.brief_chat || {}, log = $("#ask-log");
-  $("#ask-note").textContent = B.enabled ? `Claude ${B.model || ""} · answers from your Session Pulse data` : "off";
-  $("#ask-sugs").innerHTML = (B.suggestions || []).map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("");
-  $("#ask-form").hidden = !B.enabled; $("#ask-clear").hidden = !CHATS?.length;
+  const B = DATA.brief_chat || {}, log = $("#ask-log"), you = DATA.call_me || "";
+  $("#ask-hello").textContent = `${greet()}${you ? ", " + you : ""}`;
+  $("#ask-note").textContent = B.enabled ? "Ask about your sessions, tasks and time. Answers come from your own Session Pulse data." : "Brief chat is off";
+  const m = $("#ask-model"); m.hidden = !B.enabled; m.textContent = `Claude ${B.model || ""}`;
+  $("#ask-clear").innerHTML = IC.trash; $("#ask-clear").hidden = !CHATS?.length; $("#ask-go").innerHTML = IC.send;
+  askToday();
+  $("#ask-sugs").innerHTML = (B.suggestions || []).map(q => { const g = sugOf(q); return `<button type="button" data-q="${esc(q)}" title="${esc(q)}"><span class="ic">${g.ic}</span>${esc(g.tag)}</button>`; }).join("");
+  $("#ask-trust").innerHTML = [["doc", "Summaries, never transcripts", "Projects, prompts, tools used, follow-up summaries, to-dos and hours."],
+    ["off", "No tools", "One <code>claude -p</code> call with every tool off, on your Claude plan."],
+    ["lock", "Secrets masked", "Keys, tokens and passwords are removed first."],
+    ["hand", "You decide", "Suggested changes wait for your click."]]
+    .map(([i, t, d]) => `<li><span class="ic">${IC[i]}</span><span><b>${t}</b>${d}</span></li>`).join("");
+  $("#ask-form").hidden = !B.enabled;
   if (!B.enabled) {
     log.innerHTML = `<div class="ask-off"><p><b>Brief chat is off.</b> It answers questions about your sessions, tasks and time with Claude, using your Claude plan (one <code>claude -p</code> call per question, no tools). Claude sees summaries of your sessions, never transcripts.</p>
       <p>To turn it on, add this to <code>~/.config/sessionpulse/config.toml</code> and restart Session Pulse:</p><pre>brief_chat = true
-brief_model = "sonnet"   # or "haiku": faster, lighter on usage</pre></div>`; return; }
-  if (CHATS === null) { log.innerHTML = `<div class="ask-think"><i></i><i></i><i></i> Loading</div>`; return; }
-  const you = DATA.call_me ? esc(DATA.call_me) : "you";
-  let html = CHATS.map((c, k) => `<div class="ask-q">${esc(c.q)}</div><div class="ask-a"><div class="who"><span class="dot"></span>Session Pulse</div>${askMd(c.a, c.refs)}
-    ${c.actions?.length ? `<div class="ask-acts">${askActs(c, k)}</div>` : ""}
-    <div class="meta"><span>${esc(c.range || "")}</span><span>${c.used ? `${c.used.sessions} sessions · ${c.used.tasks} tasks looked at` : ""}</span><span>${c.tokens ? `${fmtTok(c.tokens)} tokens` : ""}${c.ms ? ` · ${(c.ms / 1000).toFixed(1)} s` : ""}</span>
-    <button type="button" data-copy-a="${k}">Copy</button>${DATA.speech || "speechSynthesis" in window ? `<button type="button" data-say="${k}">Read aloud</button>` : ""}</div></div>`).join("");
-  if (ASKING) html += `<div class="ask-q">${esc(ASKING)}</div><div class="ask-think"><i></i><i></i><i></i> Reading your sessions and tasks</div>`;
-  if (ASK_ERR) html += `<div class="ask-err">${esc(ASK_ERR)}</div>`;
-  if (!html) html = `<div class="ask-empty"><b>What would you like to know, ${you}?</b>Ask about what got done, what's blocked, where your time went, or what to do next. Or pick a question on the right.</div>`;
-  const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  if (log.dataset.sig !== html.length + ":" + CHATS.length) { log.innerHTML = html; log.dataset.sig = html.length + ":" + CHATS.length; if (scroll || atEnd) log.scrollTop = log.scrollHeight; }
+brief_model = "sonnet"   # or "haiku": faster, lighter on usage</pre></div>`; log.dataset.sig = ""; return; }
+  if (CHATS === null) { log.innerHTML = `<div class="ask-a ask-think"><span class="orb"></span><div class="lines"><i></i><i></i></div></div>`; return; }
+  const fmtClock = iso => iso ? new Date(iso).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "";
+  let html = CHATS.map((c, k) => `<div class="ask-q">${esc(c.q)}</div>
+    <div class="ask-a"><span class="orb" aria-hidden="true"></span><div><div class="who"><b>Session Pulse</b>${esc(fmtClock(c.at))}</div>
+      <div class="ask-body">${askMd(c.a, c.refs)}</div>${askActs(c, k)}
+      <div class="ask-foot"><span>${esc(c.range || "")}${c.used ? ` · ${c.used.sessions} sessions, ${c.used.tasks} tasks` : ""}${c.tokens ? ` · ${fmtTok(c.tokens)} tokens` : ""}${c.ms ? ` · ${(c.ms / 1000).toFixed(1)} s` : ""}</span>
+        <span class="tools"><button class="ask-tool" type="button" data-copy-a="${k}">${IC.copy}Copy</button>${DATA.speech || "speechSynthesis" in window ? `<button class="ask-tool" type="button" data-say="${k}">${IC.speak}Read aloud</button>` : ""}</span></div></div></div>`).join("");
+  if (ASKING) html += `<div class="ask-q">${esc(ASKING)}</div><div class="ask-a ask-think"><span class="orb" aria-hidden="true"></span><div><div class="who"><b>Session Pulse</b>reading your sessions and tasks…</div><div class="lines"><i></i><i></i><i></i></div></div></div>`;
+  if (ASK_ERR) html += `<div class="ask-err">${IC.warn}<span>${esc(ASK_ERR)}</span></div>`;
+  if (!html) html = `<div class="ask-empty"><span class="orb" aria-hidden="true"></span><h3>What would you like to know${you ? ", " + esc(you) : ""}?</h3>
+    <p>Ask about what got done, what's blocked, where your time went or what to do next. Answers link to the sessions and tasks they come from.</p>
+    <div class="ask-start">${(B.suggestions || []).slice(0, 4).map(q => { const g = sugOf(q); return `<button type="button" data-q="${esc(q)}"><span class="ic">${g.ic}</span><span><b>${esc(g.tag)}</b><small>${esc(q)}</small></span></button>`; }).join("")}</div></div>`;
+  $("#v-brief .ask-main").classList.toggle("busy", !!ASKING);
+  const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40, sig = html.length + ":" + (CHATS?.length || 0) + (DATA.todos || []).length;
+  if (log.dataset.sig !== sig) { log.innerHTML = html; log.dataset.sig = sig; if (scroll || atEnd) log.scrollTop = log.scrollHeight; }
 }
 const fmtTok = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n);
 async function askSend(q) {
   q = q.trim(); if (!q || ASKING) return;
-  ASKING = q; ASK_ERR = ""; $("#ask-q").value = ""; $("#ask-go").disabled = true; renderAsk(true);
+  ASKING = q; ASK_ERR = ""; $("#ask-q").value = ""; $("#ask-q").style.height = ""; $("#ask-go").disabled = true; renderAsk(true);
   try {
     const r = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: q})});
     if (r.status === 403 && !r.headers.get("Content-Type")?.includes("json")) { location.reload(); return; }
@@ -2087,13 +2184,13 @@ async function sayText(text) {
 $("#ask-form").addEventListener("submit", ev => { ev.preventDefault(); askSend($("#ask-q").value); });
 $("#ask-q").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); askSend($("#ask-q").value); } });
 $("#ask-q").addEventListener("input", ev => { const t = ev.target; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 180) + "px"; });
-$("#ask-sugs").addEventListener("click", ev => { const b = ev.target.closest("[data-q]"); if (b) askSend(b.dataset.q); });
+for (const id of ["#ask-sugs", "#ask-log"]) $(id).addEventListener("click", ev => { const b = ev.target.closest("[data-q]"); if (b) askSend(b.dataset.q); });
 $("#ask-clear").addEventListener("click", async () => {
   await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: '{"clear": true}'}).catch(() => {});
   CHATS = []; ASK_ERR = ""; renderAsk(true); });
 $("#ask-log").addEventListener("click", async ev => {
   const cp = ev.target.closest("[data-copy-a]"), say = ev.target.closest("[data-say]"), act = ev.target.closest("[data-act]");
-  if (cp) { navigator.clipboard?.writeText(plainOf(CHATS[+cp.dataset.copyA].a)); cp.textContent = "Copied"; }
+  if (cp) { navigator.clipboard?.writeText(plainOf(CHATS[+cp.dataset.copyA].a)); cp.lastChild.textContent = "Copied"; }
   if (say) sayText(CHATS[+say.dataset.say].a);
   if (act && !act.disabled) {
     const [k, j] = act.dataset.act.split(":").map(Number), c = CHATS[k], a = c.actions[j];
@@ -2200,7 +2297,7 @@ document.addEventListener("pointerdown", ev => {
   if (ev.button !== 0 || matchMedia("(max-width: 760px)").matches) return;
   const el = ev.target.closest(".dash > [data-k]"); if (!el) return;
   const dash = el.parentElement, size = ev.target.closest(".dsize");
-  const head = ev.target.closest(".dgrip") || (!interactive(ev.target) && ev.target.closest(".dash > [data-k] > .ph, .dash > [data-k] > .chart-head, .dash > [data-k] > h2"));
+  const head = ev.target.closest(".dgrip") || (!interactive(ev.target) && ev.target.closest(".dash > [data-k] > .ph, .dash > [data-k] > .chart-head, .dash > [data-k] > h2, .dash > [data-k] > .ask-head"));
   if (!size && !head) return;
   PDRAG = {el, dash, mode: size ? "size" : "move", x: ev.clientX, y: ev.clientY, on: false, last: null};
   if (size) { const r = el.getBoundingClientRect(); PDRAG.left = r.left; ev.preventDefault(); }
