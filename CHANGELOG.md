@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A new dashboard, built from the design in `design/`: a sidebar with Overview, Sessions, Tasks, Analytics and Settings, and its own address for each (`#/sessions`, `#/session/<id>`, `#/tasks/board`, …; the old `#board` link still works). Dark by default, light from the Theme button.
+- **Overview** opens with **Needs you**: open decisions, things you're waiting on for more than 3 days, and blockers named in the latest session summary of each project, newest first, each with its quote and a Done or Open session button. Beside it the live sessions with today's working / idle / ended bar, then **Pick up where you left off** (the summaries of sessions that ended, with Copy resume) and an **Activity** feed of starts, ends, follow-ups found and closed.
+- **Each session has a page**: its summary as a handoff, the resume command, the tasks it left or closed, token use and details. History rows open it.
+- The dashboard data now carries the Session Pulse version, shown in the sidebar and in Settings.
+- Fixed: `sessionpulse --version` said 0.2.0 in 0.2.1.
 - Follow-ups read a session incrementally: after the first read, only the turns added since are sent to the model, together with a short summary of the session so far, so a session that keeps growing no longer costs a full re-read each time, and a session that only grew by tool output costs nothing. `followups --again` still reads from the start.
 - A long session is read in windows from the start (at most four: the first and the newest three) instead of only its start and end, so items left open in the middle are no longer lost.
 - Each read also writes a brief of the session (goal, done, open, blocked on, next step) to `briefs.json`.

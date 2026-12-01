@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, urlparse
 
-from . import config, followups, reader, todos
+from . import __version__, config, followups, reader, todos
 
 COOKIE = "sessionpulse"
 
@@ -87,6 +87,7 @@ def make_handler(cfg: config.Config, tok: str):
                                      "week": followups.usage_totals(cfg, 7), "failing": len(followups.failing(cfg))}
                 ids = {s["id"] for s in data["sessions"]}
                 data["briefs"] = {k: v for k, v in followups.load_briefs(cfg).items() if k in ids}
+                data["version"] = __version__
                 return self.send(200, json.dumps(data).encode(), "application/json")
             if url.path == "/api/excerpt":
                 return self.excerpt(parse_qs(url.query))

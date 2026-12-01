@@ -6,44 +6,36 @@
 <title>Session Pulse</title>
 <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <style>
+/* Colors from design/session-pulse (DESIGN.md, tokens.css). Dark is the default; the Theme button picks light.
+   Status colors mean the same everywhere: cyan working, amber waiting on you, green done, red failed, grey idle. */
 :root {
-  color-scheme: light;
-  --bg: #f4f3ef; --surface-1: #fcfcfb; --surface-2: #f0efec; --border: #e2e0da;
-  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #8a8984;
-  --grid: #e8e6e1; --accent: #2a78d6;
-  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
-  --series-5: #e87ba4; --series-6: #008300; --series-7: #4a3aa7; --series-8: #e34948;
-  --other: #a3a29c;
-  --good: #1a7f37; --good-bg: #e6f4ea; --busy: #c25e00; --busy-bg: #fdf0e3;
-  --muted-bg: #ecebe7; --crit: #c92a2a; --crit-bg: #fbe9e9;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #121211; --surface-1: #1a1a19; --surface-2: #232321; --border: #33332f;
-    --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #8c8b83;
-    --grid: #2b2b28; --accent: #3987e5;
-    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
-    --series-5: #d55181; --series-6: #008300; --series-7: #9085e9; --series-8: #e66767;
-    --other: #6b6a65;
-    --good: #5cc27a; --good-bg: #1d3324; --busy: #f0a24a; --busy-bg: #3a2a17;
-    --muted-bg: #2a2a27; --crit: #f07575; --crit-bg: #3a1f1f;
-  }
-}
-:root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #121211; --surface-1: #1a1a19; --surface-2: #232321; --border: #33332f;
-  --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #8c8b83;
-  --grid: #2b2b28; --accent: #3987e5;
-  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
-  --series-5: #d55181; --series-6: #008300; --series-7: #9085e9; --series-8: #e66767;
-  --other: #6b6a65;
-  --good: #5cc27a; --good-bg: #1d3324; --busy: #f0a24a; --busy-bg: #3a2a17;
-  --muted-bg: #2a2a27; --crit: #f07575; --crit-bg: #3a1f1f;
+  --bg: #080B14; --surface-1: #101626; --surface-2: #171F32; --border: #25314A;
+  --text-primary: #F4F6FC; --text-secondary: #C4CBDA; --text-muted: #8995AD;
+  --grid: #1C2539; --accent: #8B7CFF; --accent-on: #0B0820; --live: #40D9FF;
+  --series-1: #8B7CFF; --series-2: #40D9FF; --series-3: #35D399; --series-4: #FFB547;
+  --series-5: #FF8A9B; --series-6: #6E8BFF; --series-7: #B4AAFF; --series-8: #FF667A;
+  --other: #5B6680;
+  --good: #35D399; --good-bg: #10322A; --busy: #40D9FF; --busy-bg: #11303A;
+  --warn: #FFB547; --warn-bg: #3A2E14;
+  --muted-bg: #1C2539; --crit: #FF667A; --crit-bg: #3A1E26;
+  --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F6F7FB; --surface-1: #FFFFFF; --surface-2: #F0F2F8; --border: #D9DEEA;
+  --text-primary: #10131C; --text-secondary: #3A4254; --text-muted: #5B6478;
+  --grid: #E6E9F1; --accent: #5B4BE0; --accent-on: #FFFFFF; --live: #0A8DB3;
+  --series-1: #5B4BE0; --series-2: #0A8DB3; --series-3: #1A7F57; --series-4: #A86200;
+  --series-5: #C5304A; --series-6: #3558D6; --series-7: #8A7FE6; --series-8: #D9475F;
+  --other: #9AA3B5;
+  --good: #1A7F57; --good-bg: #E3F4EC; --busy: #0A7FA3; --busy-bg: #E2F3F9;
+  --warn: #A86200; --warn-bg: #FBF0DD;
+  --muted-bg: #ECEFF5; --crit: #C5304A; --crit-bg: #FBE7EB;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text-primary);
-  font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 13px/1.45 var(--font); }
 .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
 h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
@@ -123,7 +115,7 @@ td.proj { white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow
 .detail dd ul { margin: 0; padding-left: 16px; }
 .detail .fu li { list-style: none; margin-left: -16px; }
 .detail .fu .st { color: var(--text-muted); margin-left: 6px; }
-code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2);
+code { font: 12px var(--mono); background: var(--surface-2);
   padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
 .copy, .why-btn { font: inherit; font-size: 11px; border: 1px solid var(--border); background: var(--surface-1);
   color: var(--text-secondary); border-radius: 5px; padding: 1px 6px; cursor: pointer; margin-left: 6px; }
@@ -217,11 +209,6 @@ a:hover { text-decoration: underline; }
 .lib .blurb { display: block; font-size: 12px; color: var(--text-muted); }
 
 /* ---------- board ---------- */
-.tabs { display: inline-flex; gap: 2px; margin-left: 8px; }
-.tabs button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-muted);
-  padding: 6px 12px; border-radius: 8px; cursor: pointer; }
-.tabs button[aria-selected="true"] { color: var(--text-primary); background: var(--surface-2); }
-.tabs .badge { font-weight: 500; font-size: 11px; color: var(--text-muted); margin-left: 4px; }
 .board-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 .board-bar input[type=search] { flex: 1; min-width: 180px; }
 #board-export { flex: 0 0 auto; }
@@ -302,9 +289,7 @@ a:hover { text-decoration: underline; }
 .turn .who { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
 .turn .said { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow-y: auto; }
 .turn mark { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; border-radius: 2px; }
-.wrap:has(#boardview:not([hidden])) { max-width: none; }
 @media (max-width: 640px) {
-  .tabs { margin-left: 0; }
   #range { flex-wrap: wrap; max-width: 100%; }
   .board { grid-auto-columns: minmax(260px, 86vw); }
   .col { max-height: 70vh; }
@@ -324,43 +309,204 @@ a:hover { text-decoration: underline; }
 .quiet svg { width: 120px; height: 28px; flex: none; }
 .quiet b { display: block; color: var(--text-secondary); font-weight: 600; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .mark .pulse { animation: none !important; } }
+
+/* ---------- 0.3 layout: sidebar, pages, panels (design/screens) ---------- */
+.app { display: flex; min-height: 100vh; }
+.side { flex: 0 0 232px; position: sticky; top: 0; height: 100vh; box-sizing: border-box; background: var(--surface-1);
+  border-right: 1px solid var(--border); padding: 18px 12px; display: flex; flex-direction: column; gap: 22px; }
+.side .brand { padding: 0 6px; }
+.side .brand b { font-size: 15px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; color: var(--text-secondary);
+  text-decoration: none; font-weight: 500; }
+.nav a:hover { background: var(--surface-2); text-decoration: none; }
+.nav a[aria-current="page"] { background: var(--surface-2); color: var(--text-primary); }
+.nav a[aria-current="page"] svg { color: var(--accent); }
+.nav svg { width: 16px; height: 16px; flex: none; }
+.nav .badge { margin-left: auto; font-size: 11px; font-weight: 600; border-radius: 10px; padding: 0 7px; line-height: 18px; }
+.badge.amber { background: var(--warn-bg); color: var(--warn); } .badge.cyan { background: var(--busy-bg); color: var(--busy); }
+.badge.grey { color: var(--text-muted); }
+.side-foot { margin-top: auto; display: grid; gap: 8px; font-size: 12px; color: var(--text-muted); padding: 0 6px; }
+.side-foot .row { display: flex; align-items: center; gap: 8px; }
+.side-foot .mono { font-family: var(--mono); font-size: 11px; margin-left: auto; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; display: inline-block; }
+.main { flex: 1; min-width: 0; padding: 24px 32px 48px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 20px; }
+.page-head h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+.live-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--good);
+  background: var(--good-bg); border-radius: 10px; padding: 3px 9px; }
+.live-pill.off { color: var(--crit); background: var(--crit-bg); }
+.clock { font-family: var(--mono); font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 8px; padding: 3px 8px; }
+.view { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; min-width: 0; }
+.panel > .ph { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.panel > .ph h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary); text-transform: none; letter-spacing: 0; }
+.panel > .ph .aside { margin-left: auto; color: var(--text-muted); font-size: 12px; }
+.cols { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.stats { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.stat { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px 10px; display: flex; flex-direction: column; }
+.stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
+.stat .v { font-size: 30px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; color: var(--c, var(--text-primary)); }
+.stat .s { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.stat svg { width: 100%; height: 24px; margin-top: 8px; }
+.tagk { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+.tagk.decide { background: var(--crit-bg); color: var(--crit); } .tagk.blocked { background: var(--crit-bg); color: var(--crit); }
+.tagk.wait { background: color-mix(in srgb, var(--series-7) 18%, transparent); color: var(--series-7); }
+.tagk.review { background: var(--busy-bg); color: var(--busy); } .tagk.outside { background: var(--warn-bg); color: var(--warn); }
+.needs { list-style: none; margin: 0; padding: 0; }
+.need { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 6px 16px; padding: 14px 0; border-top: 1px solid var(--grid); }
+.need:first-child { border-top: 0; padding-top: 4px; }
+.need .t { font-weight: 600; font-size: 14px; }
+.need .m { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+.need blockquote { margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--border); background: var(--bg); border-radius: 8px;
+  color: var(--text-secondary); font-size: 12.5px; }
+.need .acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 132px; }
+.b1, .b2 { font: inherit; font-weight: 500; border-radius: 9px; padding: 7px 14px; cursor: pointer; text-align: center; text-decoration: none; }
+.b1 { background: var(--accent); color: var(--accent-on); border: 0; }
+.b2 { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+.b1:hover, .b2:hover { text-decoration: none; filter: brightness(1.08); }
+.more { display: block; margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+.agent { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: block;
+  color: inherit; text-decoration: none; }
+.agent:hover { text-decoration: none; border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.agent + .agent { margin-top: 10px; }
+.agent .top { display: flex; align-items: center; gap: 8px; }
+.agent .p { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.st.busy { color: var(--busy); } .st.idle, .st.exited, .st.closed { color: var(--text-muted); } .st.failed { color: var(--crit); }
+.st.busy .dot { animation: pulse 1.2s infinite; }
+.agent .doing { color: var(--text-secondary); margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.agent .meta2 { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+.health { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--grid); }
+.health .l { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
+.hbar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; margin: 8px 0; background: var(--grid); }
+.hleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-secondary); }
+.hleg b { font-weight: 600; color: var(--text-primary); margin-left: 3px; }
+.handoff { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--grid); align-items: center; }
+.handoff:first-child { border-top: 0; padding-top: 2px; }
+.handoff .p { font-weight: 600; } .handoff .when { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin-left: 6px; }
+.handoff .g { color: var(--text-secondary); margin-top: 2px; }
+.handoff .n { margin-top: 4px; } .handoff .n b { font-size: 11px; letter-spacing: .06em; color: var(--text-muted); margin-right: 6px; }
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed li { display: grid; grid-template-columns: 52px 10px minmax(0, 1fr); gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--grid); }
+.feed li:first-child { border-top: 0; }
+.feed .t { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+.feed .x { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.crumbs { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+.crumbs a { color: var(--text-secondary); }
+.s-title { font-size: 24px; font-weight: 600; letter-spacing: -.01em; margin: 0; text-transform: none; color: var(--text-primary); }
+.s-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--text-muted); font-size: 12px; margin-top: 8px; }
+.cmd { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin-top: 14px; }
+.cmd code { flex: 1 1 360px; display: block; padding: 9px 12px; border-radius: 9px; background: var(--surface-1); overflow-wrap: anywhere; }
+.hsec { margin-top: 14px; } .hsec:first-child { margin-top: 0; }
+.hsec h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.hline { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 9px 12px; border-radius: 9px;
+  background: var(--surface-2); margin-top: 6px; }
+.tagsum { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-align: center; border-radius: 5px; padding: 1px 0;
+  background: color-mix(in srgb, var(--series-7) 18%, transparent); color: var(--series-7); }
+.tagfact { background: var(--good-bg); color: var(--good); }
+.badge-actual { font-size: 10px; font-weight: 700; border-radius: 5px; padding: 1px 6px; background: var(--good-bg); color: var(--good); }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 12.5px; }
+.kv dt { color: var(--text-muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+.ubar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--grid); gap: 2px; margin: 4px 0 10px; }
+.tlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.titem { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.titem .top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.titem .top .stx { margin-left: auto; }
+.titem .tx { margin-top: 6px; }
+.empty2 { color: var(--text-muted); padding: 6px 0; }
+.wrap { max-width: none; margin: 0; padding: 0; }
+.board-bar, .toolbar { margin-bottom: 14px; }
+@media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .app { display: block; }
+  .side { position: fixed; z-index: 40; bottom: 0; top: auto; left: 0; right: 0; height: auto; flex-direction: row; padding: 6px 4px;
+    border-right: 0; border-top: 1px solid var(--border); }
+  .side .brand, .side-foot { display: none; }
+  .nav { flex-direction: row; flex: 1; justify-content: space-around; }
+  .nav a { flex-direction: column; gap: 3px; font-size: 11px; padding: 6px 8px; min-height: 44px; justify-content: center; position: relative; }
+  .nav a .badge { position: absolute; top: 0; right: 0; margin: 0; }
+  .nav a.opt { display: none; }
+  .main { padding: 16px 16px 90px; }
+  .page-head h1 { font-size: 22px; }
+  .need { grid-template-columns: minmax(0, 1fr); }
+  .need .acts { flex-direction: row; min-width: 0; }
+  .handoff { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat { padding: 12px 12px 10px; } .stat .v { font-size: 24px; } .stat svg { display: none; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="brand">
+<div class="app">
+<nav class="side" aria-label="Sections">
+  <div class="brand">
       <svg class="mark none" id="mark" viewBox="0 0 32 32" role="img" aria-label="Session Pulse"><title id="mark-title">No sessions</title>
         <path d="M5 11 L10 16 L5 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
         <path class="pulse" d="M12.5 16 H15 L16.8 13 L19.2 20.5 L21.8 9 L24.2 18 L25.6 16 H28" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div>
-        <h1>Session Pulse <span class="sub" style="font-size:13px;font-weight:400">for Claude Code</span></h1>
-        <div class="sub" id="updated">Loading…</div>
-      </div>
-    </div>
-    <nav class="tabs" role="tablist" aria-label="View">
-      <button role="tab" data-v="overview" aria-selected="true">Overview</button><button role="tab" data-v="board" aria-selected="false">Board<span class="badge" id="board-badge"></span></button>
-    </nav>
+      <b>Session Pulse</b>
+  </div>
+  <div class="nav">
+    <a href="#/" data-nav="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Overview<span class="badge amber" id="nb-needs" title="Needs you"></span></a>
+    <a href="#/sessions" data-nav="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>Sessions<span class="badge cyan" id="nb-live" title="Running now"></span></a>
+    <a href="#/tasks" data-nav="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Tasks<span class="badge grey" id="board-badge" title="Open"></span></a>
+    <a href="#/analytics" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</a>
+    <a href="#/settings" data-nav="settings" class="opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</a>
+  </div>
+  <div class="side-foot">
+    <div class="row"><span class="dot" style="color:var(--good)"></span>Claude Code<span class="mono" id="cc-ver"></span></div>
+    <div class="row" title="How fresh this page is"><span class="dot" id="fresh-dot" style="color:var(--good)"></span><span id="fresh">Loading…</span><span class="mono" id="sp-ver"></span></div>
+  </div>
+</nav>
+<main class="main">
+  <div class="page-head">
+    <h1 id="page-title">Overview</h1>
+    <span class="live-pill" id="live-pill"><span class="dot"></span>Live</span>
+    <span class="clock" id="clock"></span>
     <div class="spacer"></div>
     <div class="seg" id="range" role="group" aria-label="Date range">
       <button data-d="1">Today</button><button data-d="7">7d</button><button data-d="30" aria-pressed="true">30d</button><button data-d="90">90d</button><button data-d="0">All</button>
     </div>
-    <button class="theme" id="theme" title="Toggle theme">Theme</button>
-  </header>
+    <button class="theme" id="theme" title="Switch between dark and light">Theme</button>
+  </div>
   <div class="err" id="err"></div>
   <div class="warn" id="warn"></div>
+  <div class="sub" id="updated" hidden></div>
 
-<div id="overview">
-  <div class="grid kpis" id="kpis"></div>
+<section class="view" id="v-overview">
+  <div class="stats" id="ov-stats"></div>
+  <div class="cols">
+    <section class="panel"><div class="ph"><h2>Needs you</h2><span class="badge amber" id="needs-n"></span><span class="aside">Decisions, old waits and blockers, newest first</span></div><ul class="needs" id="needs"></ul></section>
+    <section class="panel"><div class="ph"><h2>Live sessions</h2><span class="badge cyan" id="live-n"></span><a class="aside" href="#/sessions">All sessions</a></div><div id="live"></div><div class="health" id="health"></div></section>
+  </div>
+  <div class="cols">
+    <section class="panel"><div class="ph"><h2>Pick up where you left off</h2><span class="aside">From the summaries of sessions that ended</span></div><div id="handoffs"></div></section>
+    <section class="panel"><div class="ph"><h2>Activity</h2><span class="aside" id="act-note"></span></div><ul class="feed" id="activity"></ul></section>
+  </div>
+</section>
 
-  <section class="card" style="margin-bottom:14px">
-    <h2>In progress now</h2>
-    <div class="live-list" id="live"></div>
+<section class="view" id="v-sessions" hidden>
+  <section class="panel">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search prompts, projects, session ids…">
+      <select id="state-filter">
+        <option value="">All states</option><option value="live">In progress</option>
+        <option value="exited">Exited</option><option value="closed">Closed (no exit event)</option>
+      </select>
+    </div>
+    <div class="scroll"><table id="history"></table></div>
   </section>
+</section>
 
+<section class="view" id="v-session" hidden><div id="session-page"></div></section>
+
+<section class="view" id="v-tasks" hidden>
+  <div class="toolbar"><div class="seg" id="tasks-mode" role="group" aria-label="Show tasks as">
+    <button data-m="list" aria-pressed="true">List</button><button data-m="board">Board</button></div></div>
+  <div id="tasks-list">
   <div class="grid halves">
     <section class="card">
-      <div class="chart-head"><h2>To-do</h2><span class="count" id="todo-count"></span><a href="#board" class="count">Open board →</a><div class="spacer"></div>
+      <div class="chart-head"><h2>To-do</h2><span class="count" id="todo-count"></span><a href="#/tasks/board" class="count">Open board →</a><div class="spacer"></div>
         <div class="seg" id="todo-filter" role="group" aria-label="Show">
           <button data-f="" aria-pressed="true">All</button><button data-f="session">From sessions</button><button data-f="me">Added by me</button>
         </div></div>
@@ -378,7 +524,27 @@ a:hover { text-decoration: underline; }
       <div class="todos" id="done-list"></div>
     </section>
   </div>
+  </div>
+<div id="boardview" hidden>
+  <div class="board-bar">
+    <div class="seg" id="board-by" role="group" aria-label="Columns">
+      <button data-b="kind" aria-pressed="true">By category</button><button data-b="status">By status</button>
+    </div>
+    <select id="board-proj" aria-label="Project"><option value="">All projects</option></select>
+    <input type="search" id="board-q" placeholder="Search to-dos…">
+    <select id="board-export" aria-label="Export" title="Download the list (the chosen project, or all). Nothing is sent anywhere.">
+      <option value="">Export…</option>
+      <option value="md|open">Open to-dos, Markdown</option><option value="csv|open">Open to-dos, CSV</option>
+      <option value="csv|all">Everything, CSV</option><option value="json|all">Everything, JSON</option>
+    </select>
+    <span class="sub" id="board-note"></span>
+  </div>
+  <div class="board" id="board"></div>
+</div>
+</section>
 
+<section class="view" id="v-analytics" hidden>
+  <div class="grid kpis" id="kpis"></div>
   <div class="grid two">
     <section class="card">
       <div class="chart-head">
@@ -396,7 +562,6 @@ a:hover { text-decoration: underline; }
       <div class="chart" id="hours-chart"></div>
     </section>
   </div>
-
   <div class="grid two">
     <section class="card">
       <h2>Projects</h2>
@@ -407,43 +572,19 @@ a:hover { text-decoration: underline; }
       <div class="events" id="events"></div>
     </section>
   </div>
-
   <section class="card" style="margin-bottom:14px">
     <div class="chart-head"><h2>Get better at Claude Code</h2><span class="count" id="learn-note"></span></div>
     <div class="strengths" id="strengths"></div>
     <div class="learn-grid" id="suggestions"></div>
     <details class="lib" id="library"><summary>All free learning resources</summary><div class="lib-cols" id="lib-cols"></div></details>
   </section>
+</section>
 
-  <section class="card">
-    <h2>History</h2>
-    <div class="toolbar">
-      <input type="search" id="q" placeholder="Search prompts, projects, session ids…">
-      <select id="state-filter">
-        <option value="">All states</option><option value="live">In progress</option>
-        <option value="exited">Exited</option><option value="closed">Closed (no exit event)</option>
-      </select>
-    </div>
-    <div class="scroll"><table id="history"></table></div>
-  </section>
-</div>
-
-<div id="boardview" hidden>
-  <div class="board-bar">
-    <div class="seg" id="board-by" role="group" aria-label="Columns">
-      <button data-b="kind" aria-pressed="true">By category</button><button data-b="status">By status</button>
-    </div>
-    <select id="board-proj" aria-label="Project"><option value="">All projects</option></select>
-    <input type="search" id="board-q" placeholder="Search to-dos…">
-    <select id="board-export" aria-label="Export" title="Download the list (the chosen project, or all). Nothing is sent anywhere.">
-      <option value="">Export…</option>
-      <option value="md|open">Open to-dos, Markdown</option><option value="csv|open">Open to-dos, CSV</option>
-      <option value="csv|all">Everything, CSV</option><option value="json|all">Everything, JSON</option>
-    </select>
-    <span class="sub" id="board-note"></span>
-  </div>
-  <div class="board" id="board"></div>
-</div>
+<section class="view" id="v-settings" hidden>
+  <section class="panel"><div class="ph"><h2>Follow-ups from sessions</h2></div><div id="set-fu"></div></section>
+  <section class="panel"><div class="ph"><h2>About</h2></div><dl class="kv" id="set-about"></dl></section>
+</section>
+</main>
 </div>
 
 <aside class="why" id="why" hidden role="dialog" aria-modal="true" aria-labelledby="why-title">
@@ -453,7 +594,7 @@ a:hover { text-decoration: underline; }
 <script>
 const $ = s => document.querySelector(s);
 const SERIES = 8;
-let DATA = null, RANGE = 30, METRIC = "output", SORT = {k: "start", dir: -1}, OPEN = new Set();
+let DATA = null, RANGE = 30, METRIC = "output", SORT = {k: "start", dir: -1};
 let modelSlot = {};
 
 // ---------- formatting ----------
@@ -512,26 +653,168 @@ function renderKpis(sessions) {
 }
 
 // ---------- live ----------
-function renderLive() {
-  const live = DATA.sessions.filter(isLive).sort((a, b) => (b.live.updatedAt||0) - (a.live.updatedAt||0));
-  if (!live.length) { $("#live").innerHTML = `<div class="quiet"><svg viewBox="0 0 120 28" aria-hidden="true">
-      <path d="M2 14 H44 L50 10 L56 18 L62 6 L68 22 L74 12 L78 14 H118" fill="none" stroke="var(--other)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/></svg>
-      <div><b>No sessions running</b>Quiet until needed. Start <code>claude</code> in a terminal and it shows up here.</div></div>`; return; }
-  $("#live").innerHTML = live.map(s => {
-    const L = s.live, started = L.startedAt || Date.parse(s.start);
-    return `<div class="live">
-      <div class="top"><span class="name" title="${esc(s.cwd)}">${esc(s.project)}</span>
-        <span class="pill ${s.state === "busy" ? "busy" : "idle"}">${s.state === "busy" ? "Working" : "Idle"}</span></div>
-      <div class="meta">
-        <b>Running</b><span>${dur(Date.now()-started)} · since ${fmtT(new Date(started).toISOString())}</span>
-        <b>Last change</b><span>${L.updatedAt ? ago(L.updatedAt) : "—"}</span>
-        <b>Usage</b><span>${fmtN(s.usage.output||0)} out · ${fmtN(tokTotal(s.usage))} total · ${s.prompts} prompts</span>
-        <b>Model</b><span>${esc(shortModel(s.model))} · pid ${L.pid}${L.entrypoint ? " · "+esc(L.entrypoint) : ""}</span>
-      </div>
-      ${s.last_prompt ? `<div class="prompt">“${esc(s.last_prompt)}”</div>` : ""}${liveBrief(s)}
-    </div>`;
-  }).join("");
+// ---------- overview ----------
+const DAY = 86400e3, WAIT_DAYS = 3, NEEDS_SHOWN = 6;
+const lastDays = n => { const out = [], d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - (n-1));
+  for (let i = 0; i < n; i++) { out.push(dkey(d)); d.setDate(d.getDate()+1); } return out; };
+const spark = (vals, c) => { if (vals.length < 2 || !vals.some(v => v)) return "";
+  const mx = Math.max(...vals), mn = Math.min(...vals);
+  const pts = vals.map((v, i) => `${(i*120/(vals.length-1)).toFixed(1)},${(22 - (v-mn)/((mx-mn) || 1)*20).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`; };
+const sessionOf = id => DATA.sessions.find(s => s.id === id);
+const goalOf = s => briefOf(s)?.brief?.goal || s.title || s.first_prompt || "—";
+const resumeOf = s => `cd ${s.cwd} && claude --resume ${s.id}`;
+const born = i => Date.parse(i.session_at || i.created);
+// What waits on you: open decisions, waits older than WAIT_DAYS, the newest summary per project when it names a
+// blocker, and follow-ups to review. Newest first; the review count leads.
+function needsItems() {
+  const now = Date.now(), out = [], items = (DATA.todos || []).filter(isOpen);
+  for (const i of items) {
+    if (i.status === "detected") continue;
+    if (i.kind === "decision") out.push({tag: "decide", label: "Decide", i, at: born(i)});
+    else if (i.kind === "waiting" && now - born(i) > WAIT_DAYS*DAY)
+      out.push({tag: "wait", label: `Waiting ${Math.floor((now - born(i))/DAY)}d`, i, at: born(i)});
+  }
+  const seen = new Set();
+  for (const s of DATA.sessions.filter(s => briefOf(s)).sort((a, b) => (b.end||"").localeCompare(a.end||""))) {
+    if (seen.has(s.project)) continue; seen.add(s.project);
+    const at = Date.parse(s.end || s.start);
+    if (briefOf(s).brief?.blocked && now - at < 14*DAY) out.push({tag: "blocked", label: "Blocked", s, at});
+  }
+  out.sort((a, b) => b.at - a.at);
+  const review = items.filter(i => i.status === "detected");
+  if (review.length) out.unshift({tag: "review", label: "Review", review, at: now});
+  return out;
 }
+const needsCount = ns => ns.reduce((a, n) => a + (n.review ? n.review.length : 1), 0);
+function needRow(n) {
+  if (n.review) return `<li class="need"><span><span class="tagk review">Review</span></span><div><div class="t">${n.review.length} new follow-up${n.review.length > 1 ? "s" : ""} to review</div>
+    <div class="m">Accept the ones worth doing; "Not useful" teaches later reads what to skip.</div></div>
+    <div class="acts"><a class="b1" href="#/tasks/board">Review</a></div></li>`;
+  if (n.s) { const b = briefOf(n.s).brief;
+    return `<li class="need"><span><span class="tagk blocked">Blocked</span></span><div><div class="t">${esc(n.s.project)}: ${esc(b.goal || goalOf(n.s))}</div>
+      <div class="m">${isLive(n.s) ? "from the summary of a session that is still running" : `from the summary of a session that ended ${esc(ago(n.at))}`}</div><blockquote>${esc(b.blocked)}</blockquote></div>
+      <div class="acts"><a class="b1" href="#/session/${esc(n.s.id)}">Open session</a></div></li>`; }
+  const i = n.i, q = i.evidence?.quote || i.detail;
+  return `<li class="need"><span><span class="tagk ${n.tag}">${esc(n.label)}</span></span><div><div class="t">${esc(i.text)}</div>
+    <div class="m">${esc(i.project || "No project")} · ${esc(ago(n.at))}</div>${q ? `<blockquote>${i.evidence ? "“" + esc(q) + "”" : esc(q)}</blockquote>` : ""}</div>
+    <div class="acts"><button class="b1" data-done="${esc(i.id)}">Done</button>${i.session ? `<a class="b2" href="#/session/${esc(i.session)}">Open session</a>` : ""}</div></li>`;
+}
+function renderOverview(needs) {
+  const items = DATA.todos || [], days = lastDays(14), live = DATA.sessions.filter(isLive), busy = live.filter(s => s.state === "busy").length;
+  const hoursOn = d => DATA.sessions.reduce((a, s) => a + (s.hours_by_day?.[d] || 0), 0);
+  const activeOn = d => DATA.sessions.filter(s => s.hours_by_day?.[d]).length;
+  const openOn = d => { const end = Date.parse(d + "T23:59:59");
+    return items.filter(i => Date.parse(i.created) <= end && (!i.done_at || Date.parse(i.done_at) > end) && i.status !== "archived").length; };
+  const hours = days.map(hoursOn), n = k => needs.filter(x => x.tag === k).length;
+  const parts = [[n("decide"), "decision"], [n("blocked"), "blocker"], [n("wait"), "old wait"]].filter(([c]) => c)
+    .map(([c, w]) => `${c} ${w}${c > 1 ? "s" : ""}`);
+  const detected = items.filter(i => isOpen(i) && i.status === "detected").length, doing = items.filter(i => isOpen(i) && i.doing).length;
+  const tiles = [
+    ["Live sessions", live.length, `${busy} working · ${live.length - busy} idle`, "var(--busy)", spark(days.map(activeOn), "var(--busy)")],
+    ["Needs you", needsCount(needs), parts.join(" · ") || "nothing waiting", "var(--warn)", ""],
+    ["Open tasks", items.filter(isOpen).length, [detected && `${detected} to review`, doing && `${doing} in progress`].filter(Boolean).join(" · ") || "trend over 14 days", "var(--series-7)", spark(days.map(openOn), "var(--series-7)")],
+    ["Active today", fmtH(hours[hours.length-1]), `${fmtH(hours.reduce((a, b) => a + b, 0)/days.length)} a day over 14 days`, "var(--good)", spark(hours, "var(--good)")],
+  ];
+  $("#ov-stats").innerHTML = tiles.map(([l, v, sub, c, sp]) => `<div class="stat" style="--c:${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${esc(sub)}</div>${sp}</div>`).join("");
+  $("#needs-n").textContent = needsCount(needs) || "";
+  $("#needs").innerHTML = needs.slice(0, NEEDS_SHOWN).map(needRow).join("")
+    + (needs.length > NEEDS_SHOWN ? `<li><a class="more" href="#/tasks/board">${needs.length - NEEDS_SHOWN} more on the board →</a></li>` : "")
+    || `<li class="empty2">Nothing is waiting on you. Decisions, waits older than ${WAIT_DAYS} days and blockers from session summaries show up here.</li>`;
+  renderLive(); renderHandoffs(); renderActivity();
+}
+function renderLive() {
+  const live = DATA.sessions.filter(isLive).sort((a, b) => (b.live?.updatedAt||0) - (a.live?.updatedAt||0));
+  $("#live-n").textContent = live.length || "";
+  $("#live").innerHTML = live.length ? live.map(s => {
+    const L = s.live || {}, started = L.startedAt || Date.parse(s.start), working = s.state === "busy", b = briefOf(s)?.brief;
+    const doing = b?.next ? "Next: " + b.next : s.last_prompt ? "“" + s.last_prompt + "”" : "";
+    return `<a class="agent" href="#/session/${esc(s.id)}"><div class="top"><span class="p" title="${esc(s.cwd)}">${esc(s.project)}</span>
+      <span class="st ${working ? "busy" : "idle"}"><span class="dot"></span>${working ? "Working" : "Idle"}</span></div>
+      ${doing ? `<div class="doing">${esc(doing)}</div>` : ""}
+      <div class="meta2">${dur(Date.now() - started)} · ${fmtN(tokTotal(s.usage))} tokens · ${s.agents || 0} subagent${s.agents === 1 ? "" : "s"}${L.updatedAt ? " · changed " + ago(L.updatedAt) : ""}</div></a>`;
+  }).join("") : `<div class="quiet"><svg viewBox="0 0 120 28" aria-hidden="true">
+      <path d="M2 14 H44 L50 10 L56 18 L62 6 L68 22 L74 12 L78 14 H118" fill="none" stroke="var(--other)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/></svg>
+      <div><b>No sessions running</b>Start <code>claude</code> in a terminal and it shows up here.</div></div>`;
+  const today = dkey(new Date()), working = live.filter(s => s.state === "busy").length;
+  const ended = DATA.sessions.filter(s => !isLive(s) && s.end && dkey(new Date(s.end)) === today).length;
+  const seg = (n, c) => n ? `<span style="flex:${n};background:${c}"></span>` : "";
+  $("#health").innerHTML = live.length + ended ? `<div class="l">Today</div><div class="hbar" role="img" aria-label="Today: ${working} working, ${live.length - working} idle, ${ended} ended">${seg(working, "var(--busy)")}${seg(live.length - working, "var(--text-muted)")}${seg(ended, "var(--good)")}</div>
+    <div class="hleg"><span><span class="dot" style="color:var(--busy)"></span> Working<b>${working}</b></span><span><span class="dot" style="color:var(--text-muted)"></span> Idle<b>${live.length - working}</b></span><span><span class="dot" style="color:var(--good)"></span> Ended<b>${ended}</b></span></div>` : "";
+}
+function renderHandoffs() {
+  const ended = DATA.sessions.filter(s => !isLive(s) && briefOf(s)?.brief?.goal).sort((a, b) => (b.end||"").localeCompare(a.end||"")).slice(0, 4);
+  $("#handoffs").innerHTML = ended.map(s => { const b = briefOf(s).brief;
+    return `<div class="handoff"><div><span class="p">${esc(s.project)}</span><span class="when">ended ${esc(fmtD(s.end))}</span>
+      <div class="g">${esc(b.goal)}</div>${b.next ? `<div class="n"><b>NEXT</b>${esc(b.next)}</div>` : ""}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="b2 copy" data-copy="${esc(resumeOf(s))}">Copy resume</button><a class="b2" href="#/session/${esc(s.id)}">Handoff →</a></div></div>`;
+  }).join("") || `<div class="empty2">Summaries of sessions appear here once follow-ups have read a session that ended. See Settings.</div>`;
+}
+function renderActivity() {
+  const ev = [], now = Date.now();
+  for (const e of DATA.events || []) { const end = e.event === "SessionEnd";
+    ev.push({t: Date.parse(e.ts), c: end ? "var(--text-muted)" : "var(--busy)",
+      x: `${e.project}: ${end ? "session ended" + (e.reason ? ` (${REASONS[e.reason] || e.reason})` : "") : e.reason === "resume" ? "session resumed" : e.reason === "compact" ? "context compacted" : "session started"}`}); }
+  for (const i of DATA.todos || []) {
+    if (i.source === "session" && i.created) ev.push({t: Date.parse(i.created), c: "var(--accent)", x: `Follow-up found in ${i.project || "a session"}: ${i.text}`});
+    if (i.done_at) ev.push({t: Date.parse(i.done_at), c: "var(--good)", x: `${i.closed_by ? "Closed by a later session" : "Done"}: ${i.text}`});
+  }
+  const list = ev.filter(e => e.t <= now + 60e3).sort((a, b) => b.t - a.t).slice(0, 12);
+  $("#act-note").textContent = list.length ? "newest first" : "";
+  $("#activity").innerHTML = list.map(e => { const iso = new Date(e.t).toISOString();
+    return `<li><span class="t" title="${esc(fmtD(iso))}">${now - e.t < DAY ? fmtT(iso) : new Date(e.t).toLocaleDateString(undefined, {day: "numeric", month: "short"})}</span><span class="dot" style="color:${e.c}"></span><span class="x" title="${esc(e.x)}">${esc(e.x)}</span></li>`;
+  }).join("") || `<li class="empty2">Nothing yet.</li>`;
+}
+
+// ---------- one session ----------
+function renderSession(id) {
+  const s = sessionOf(id), el = $("#session-page");
+  if (!s) { el.innerHTML = `<section class="panel">That session isn't on record any more (Claude Code deletes old transcripts). <a href="#/sessions">All sessions</a></section>`; return; }
+  const B = briefOf(s), b = B?.brief || {}, u = s.usage, cmd = resumeOf(s);
+  const st = s.state === "busy" ? ["busy", "Working"] : isLive(s) ? ["idle", "Idle"] : [s.state, STATE_LABEL[s.state] || s.state];
+  const sec = (title, lines) => lines.length ? `<div class="hsec"><h3>${title}</h3>${lines.map(x => `<div class="hline"><span class="tagsum">SUMMARY</span><span>${esc(x)}</span></div>`).join("")}</div>` : "";
+  const handoff = B ? sec("Objective", b.goal ? [b.goal] : []) + sec("Done", b.done || []) + sec("Open", b.open || []) + sec("Blocked on", b.blocked ? [b.blocked] : []) + sec("Next", b.next ? [b.next] : [])
+    : `<p class="empty2">No summary yet. Follow-ups write one when they read this session${DATA.followups?.enabled ? " (after it has been quiet for 20 minutes)" : "; they are off, see Settings"}.</p>`;
+  const state = i => i.done_at ? (i.closed_by ? "closed by a session" : "done") : i.status === "detected" ? "to review" : i.status === "hold" ? "on hold" : i.status === "archived" ? "archived" : i.doing ? "in progress" : "open";
+  const tasks = leftBy(s).concat((DATA.todos || []).filter(i => i.closed_by === s.id && i.session !== s.id)).sort((x, y) => isOpen(y) - isOpen(x));
+  const tlist = tasks.length ? `<ul class="tlist">${tasks.map(i => `<li class="titem"><div class="top">${i.kind ? `<span class="kindtag k-${esc(i.kind)}">${esc(KIND[i.kind] || i.kind)}</span>` : ""}<span class="stx">${state(i)}</span>${i.session ? `<button class="why-btn" data-why="${esc(i.id)}">Why?</button>` : ""}</div><div class="tx">${esc(i.text)}</div></li>`).join("")}</ul>`
+    : `<p class="empty2">No follow-ups came from this session.</p>`;
+  const parts = [["Cache read", u.cache_read, "var(--series-1)"], ["Cache write", u.cache_write, "var(--series-7)"], ["Output", u.output, "var(--series-2)"], ["Input", u.input, "var(--text-muted)"]];
+  const tot = parts.reduce((a, p) => a + (p[1] || 0), 0) || 1;
+  const usage = `<div class="ubar">${parts.filter(p => p[1]).map(p => `<span style="flex:0 0 max(3px, ${(p[1]/tot*100).toFixed(2)}%);background:${p[2]}"></span>`).join("")}</div>
+    <dl class="kv">${parts.map(p => `<dt><span class="dot" style="color:${p[2]}"></span> ${p[0]}</dt><dd style="font-family:var(--mono);text-align:right">${fmtN(p[1] || 0)}</dd>`).join("")}</dl>`;
+  const exit = s.state === "exited" ? `${esc(REASONS[s.exit_reason] || s.exit_reason)} at ${fmtD(s.exit_at)}`
+    : s.state === "closed" ? "No exit event recorded" : "Still running";
+  el.innerHTML = `<div class="crumbs"><a href="#/sessions">Sessions</a> / ${esc(s.project)}</div>
+    <h2 class="s-title">${esc(goalOf(s))}</h2>
+    <div class="s-meta"><span class="st ${st[0]}" style="margin:0"><span class="dot"></span>${esc(st[1])}</span><span title="${esc(s.cwd)}">${esc(s.project)}</span><span>started ${esc(fmtD(s.start))}</span><span>${fmtH(s.hours || 0)} active</span><span>${esc(shortModel(s.model))}</span><span>${s.prompts || 0} prompts</span><span>${s.agents || 0} subagents</span></div>
+    <div class="cmd"><button class="b1 copy" data-copy="${esc(cmd)}">Copy resume command</button><code>${esc(cmd)}</code></div>
+    <div class="cols" style="margin-top:20px">
+      <section class="panel"><div class="ph"><h2>Handoff</h2><span class="aside">${B ? `summary of ${B.turns || "?"} turns, written ${esc(fmtD(B.at))}` : ""}</span></div>${handoff}
+        ${B ? `<p class="sub" style="margin:16px 0 0">Every line is written by the model from the transcript. Quoted facts with links to their turn come in a later version.</p>` : ""}</section>
+      <div class="view">
+        <section class="panel"><div class="ph"><h2>Tasks from this session</h2><span class="aside">${tasks.filter(isOpen).length} open · ${tasks.filter(i => i.done_at).length} done</span></div>${tlist}</section>
+        <section class="panel"><div class="ph"><h2>Usage</h2><span class="badge-actual">ACTUAL</span><span class="aside">tokens</span></div>${usage}</section>
+        <section class="panel"><div class="ph"><h2>Details</h2></div><dl class="kv">
+          <dt>Session</dt><dd><code>${esc(s.id)}</code></dd><dt>Directory</dt><dd>${esc(s.cwd)}</dd>
+          <dt>Last activity</dt><dd>${esc(fmtD(s.end))}</dd><dt>Exit</dt><dd>${exit}</dd>
+          <dt>Model</dt><dd>${esc(shortModel(s.model))}${s.version ? " · Claude Code " + esc(s.version) : ""}</dd>
+          <dt>Work</dt><dd>${s.tools || 0} tool calls · ${s.agents || 0} subagents</dd>
+          <dt>First prompt</dt><dd>${esc(s.first_prompt || "—")}</dd><dt>Last prompt</dt><dd>${esc(s.last_prompt || "—")}</dd></dl></section>
+      </div>
+    </div>`;
+}
+
+// ---------- settings ----------
+function renderSettings() {
+  $("#set-fu").innerHTML = `<p style="margin:0 0 8px">${fuStatus()}</p><p class="sub" style="margin:0">Turn them on or off with <code>followups = true</code> in <code>~/.config/sessionpulse/config.toml</code>; <code>sessionpulse followups status</code> shows what they used.</p>`;
+  $("#set-about").innerHTML = `<dt>Session Pulse</dt><dd>${esc(DATA.version || "?")}</dd><dt>Claude Code</dt><dd>${esc(newestCC() || "?")}</dd>
+    <dt>Refresh</dt><dd>every ${PERIOD/1000} s</dd><dt>Sessions on record</dt><dd>${DATA.sessions.length}</dd>
+    <dt>Your data</dt><dd>stays on this machine; the dashboard only listens on 127.0.0.1</dd>`;
+}
+const vparts = v => String(v).split(".").map(n => parseInt(n) || 0);
+const newestCC = () => DATA.sessions.map(s => s.version).filter(Boolean)
+  .sort((a, b) => { const x = vparts(a), y = vparts(b); for (let i = 0; i < 4; i++) if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) - (y[i]||0); return 0; }).pop();
 
 // ---------- charts ----------
 function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v/p;
@@ -654,33 +937,9 @@ function renderEvents() {
 }
 
 // ---------- session briefs ----------
-// What a session is about, as of its last follow-up read, and the follow-ups it left or closed.
+// What a session is about, as of its last follow-up read, and the follow-ups it left.
 const briefOf = s => DATA.briefs?.[s.id];
 const leftBy = s => (DATA.todos || []).filter(i => i.session === s.id && i.status !== "archived");
-function liveBrief(s) {
-  const B = briefOf(s), b = B?.brief, n = leftBy(s).filter(isOpen).length;
-  if (!b?.next && !n) return "";
-  const as = B?.at ? ` title="As of ${esc(fmtD(B.at))}"` : "";
-  return `<div class="next"${as}>${b?.next ? `<b>Next</b>${esc(b.next)}` : ""}${n ? `${b?.next ? " · " : ""}<b>${n} follow-up${n > 1 ? "s" : ""} open</b>` : ""}</div>`;
-}
-function briefRows(s) {
-  const B = briefOf(s), b = B?.brief || {};
-  const list = xs => `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
-  const state = i => i.done_at ? (i.closed_by === s.id ? "closed here" : "done") : i.status === "hold" ? "on hold" : i.doing ? "doing" : "";
-  const fu = (i, tag = state(i)) => `<li>${i.kind ? `<span class="kindtag k-${esc(i.kind)}">${esc(KIND[i.kind] || i.kind)}</span>` : ""}${esc(i.text)}${tag ? `<span class="st">${tag}</span>` : ""}<button class="why-btn" data-why="${esc(i.id)}" title="${i.closed_by && i.done_at ? "What closed it" : "Where this came from"}">Why?</button></li>`;
-  const left = leftBy(s).sort((x, y) => isOpen(y) - isOpen(x));
-  const closed = (DATA.todos || []).filter(i => i.closed_by === s.id && i.done_at && i.session !== s.id);
-  let h = "";
-  if (b.goal) h += `<dt>Goal</dt><dd>${esc(b.goal)}</dd>`;
-  if (b.done?.length) h += `<dt>Done</dt><dd>${list(b.done)}</dd>`;
-  if (b.open?.length) h += `<dt>Open</dt><dd>${list(b.open)}</dd>`;
-  if (b.blocked) h += `<dt>Blocked on</dt><dd>${esc(b.blocked)}</dd>`;
-  if (b.next) h += `<dt>Next</dt><dd>${esc(b.next)}</dd>`;
-  if (B?.at) h += `<dt>Summary of</dt><dd>${B.turns || "?"} turns, read ${esc(fmtD(B.at))}</dd>`;
-  if (left.length) h += `<dt>Follow-ups</dt><dd><ul class="fu">${left.map(i => fu(i)).join("")}</ul></dd>`;
-  if (closed.length) h += `<dt>Closed here</dt><dd><ul class="fu">${closed.map(i => fu(i, "")).join("")}</ul></dd>`;
-  return h;
-}
 
 // ---------- history ----------
 const STATE_LABEL = {busy: "Working", idle: "Idle", running: "Running", exited: "Exited", closed: "Closed"};
@@ -707,23 +966,6 @@ function renderHistory(sessions) {
       <td class="prompt" title="${esc(s.first_prompt)}">${esc(s.title || s.first_prompt || "—")}</td>
       <td class="num">${fmtH(s.hours||0)}</td><td class="num">${s.prompts||0}</td>
       <td class="num">${fmtN(s.usage.output||0)}</td><td class="num">${fmtN(tokTotal(s.usage))}</td></tr>`;
-    if (OPEN.has(s.id)) {
-      const u = s.usage, exit = s.state === "exited"
-        ? `${esc(REASONS[s.exit_reason] || s.exit_reason)} at ${fmtD(s.exit_at)}`
-        : s.state === "closed" ? "No exit event recorded (closed before the exit hook existed, or the terminal was killed)" : "Still running";
-      const brief = briefRows(s);
-      html += `<tr class="detail"><td colspan="9"><dl>${brief}${brief ? `<dt class="sep" aria-hidden="true"></dt>` : ""}
-        <dt>Resume</dt><dd><code>cd ${esc(s.cwd)} &amp;&amp; claude --resume ${s.id}</code><button class="copy" data-copy="cd ${esc(s.cwd)} && claude --resume ${s.id}">Copy</button></dd>
-        <dt>Session</dt><dd><code>${s.id}</code></dd>
-        <dt>Directory</dt><dd>${esc(s.cwd)}</dd>
-        <dt>Exit</dt><dd>${exit}</dd>
-        <dt>Model</dt><dd>${esc(shortModel(s.model))}${s.version ? " · Claude Code " + esc(s.version) : ""}</dd>
-        <dt>Tokens</dt><dd>input ${fmtN(u.input||0)} · output ${fmtN(u.output||0)} · cache write ${fmtN(u.cache_write||0)} · cache read ${fmtN(u.cache_read||0)}</dd>
-        <dt>Work</dt><dd>${s.tools||0} tool calls · ${s.agents||0} subagents</dd>
-        <dt>First prompt</dt><dd>${esc(s.first_prompt || "—")}</dd>
-        <dt>Last prompt</dt><dd>${esc(s.last_prompt || "—")}</dd>
-      </dl></td></tr>`;
-    }
     return html;
   }).join("");
   $("#history").innerHTML = head + `<tbody>${body || `<tr><td colspan="9" class="empty">No sessions match.</td></tr>`}</tbody>`;
@@ -735,7 +977,7 @@ $("#history").addEventListener("click", ev => {
   const cp = ev.target.closest(".copy");
   if (cp) { navigator.clipboard?.writeText(cp.dataset.copy); cp.textContent = "Copied"; return; }
   const tr = ev.target.closest("tr.row");
-  if (tr) { OPEN.has(tr.dataset.id) ? OPEN.delete(tr.dataset.id) : OPEN.add(tr.dataset.id); render(); }
+  if (tr) location.hash = "#/session/" + encodeURIComponent(tr.dataset.id);
 });
 
 // ---------- to-dos ----------
@@ -784,18 +1026,21 @@ const todoRow = (i, done, grouped) => {
   ${delBtn(i)}</li>`;
 };
 
-function renderTodos() {
-  const items = DATA.todos || [], r = rangeStart();
-  const open = items.filter(i => isOpen(i) && (!TODOF || (TODOF === "session") === (i.source === "session")))
-    .sort((a, b) => (a.source === "session") - (b.source === "session") || a.created.localeCompare(b.created));
+function fuStatus() {
   const F = DATA.followups || {};
-  $("#fu-status").innerHTML = !F.enabled
+  return !F.enabled
     ? `Follow-ups from sessions are off. Add <code>followups = true</code> to <code>~/.config/sessionpulse/config.toml</code>, or run <code>sessionpulse followups</code> once.`
     : F.last_error ? `Couldn't read sessions for follow-ups: ${esc(F.last_error)}`
     : F.running ? "Reading quiet sessions for follow-ups…"
     : `Follow-ups are picked up from sessions after 20 quiet minutes${F.last_run ? ` · last checked ${ago(Date.parse(F.last_run))}` : ""}`
       + (F.week && F.week.calls ? ` · last 7 days: ${F.week.calls} model calls, ${fmtN(F.week.tokens)} tokens` : "")
       + (F.failing ? ` · ${F.failing} session${F.failing > 1 ? "s" : ""} failed to read, see <code>sessionpulse followups status</code>` : "") + ".";
+}
+function renderTodos() {
+  const items = DATA.todos || [], r = rangeStart();
+  const open = items.filter(i => isOpen(i) && (!TODOF || (TODOF === "session") === (i.source === "session")))
+    .sort((a, b) => (a.source === "session") - (b.source === "session") || a.created.localeCompare(b.created));
+  $("#fu-status").innerHTML = fuStatus();
   const done = items.filter(i => i.done_at && (!r || dkey(new Date(i.done_at)) >= r))
     .sort((a, b) => b.done_at.localeCompare(a.done_at));
   const held = items.filter(i => !i.done_at && i.status === "hold").length, arch = items.filter(i => !i.done_at && i.status === "archived").length;
@@ -949,14 +1194,32 @@ function renderBoard() {
   $("#board-note").textContent = `${open} open · Done shows ${RANGE ? (RANGE === 1 ? "today" : `the last ${RANGE} days`) : "everything"} (change it top right) · drag cards between columns`;
 }
 
-function setView(v) {
-  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v));
-  $("#overview").hidden = v !== "overview"; $("#boardview").hidden = v !== "board";
-  if (location.hash !== (v === "board" ? "#board" : "") ) history.replaceState(null, "", v === "board" ? "#board" : location.pathname);
+// ---------- pages: #/ (overview), #/sessions, #/session/<id>, #/tasks[/board], #/analytics, #/settings ----------
+let VIEW = "overview", SID = null, TASKMODE = "list";
+const TITLES = {overview: "Overview", sessions: "Sessions", session: "Session", tasks: "Tasks", analytics: "Analytics", settings: "Settings"};
+function route() {
+  if (location.hash === "#board") { history.replaceState(null, "", "#/tasks/board"); }
+  const [, v = "", arg = ""] = location.hash.match(/^#\/?([a-z]*)\/?(.*)$/) || [];
+  const was = VIEW + SID;
+  VIEW = TITLES[v] ? v : "overview"; SID = VIEW === "session" ? decodeURIComponent(arg) : null;
+  if (VIEW === "tasks") TASKMODE = arg === "board" ? "board" : "list";
+  for (const k of Object.keys(TITLES)) $("#v-" + k).hidden = k !== VIEW;
+  const nav = VIEW === "session" ? "sessions" : VIEW;
+  document.querySelectorAll(".nav a").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  $("#page-title").textContent = TITLES[VIEW];
+  document.title = VIEW === "overview" ? "Session Pulse" : `${TITLES[VIEW]} · Session Pulse`;
+  $("#range").hidden = VIEW === "session" || VIEW === "settings" || VIEW === "overview";
+  $("#tasks-list").hidden = TASKMODE !== "list"; $("#boardview").hidden = VIEW !== "tasks" || TASKMODE !== "board";
+  document.querySelectorAll("#tasks-mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === TASKMODE));
+  if (was !== VIEW + SID) scrollTo(0, 0);
   render();
 }
-document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setView(b.dataset.v)));
-addEventListener("hashchange", () => setView(location.hash === "#board" ? "board" : "overview"));
+addEventListener("hashchange", route);
+document.querySelectorAll("#tasks-mode button").forEach(b => b.addEventListener("click", () => { location.hash = "#/tasks/" + b.dataset.m; }));
+for (const id of ["#v-overview", "#session-page"]) $(id).addEventListener("click", ev => {
+  const cp = ev.target.closest(".copy");
+  if (cp) { navigator.clipboard?.writeText(cp.dataset.copy); cp.textContent = "Copied"; }
+});
 document.querySelectorAll("#board-by button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("#board-by button").forEach(x => x.setAttribute("aria-pressed", x === b));
   BY = b.dataset.b; try { localStorage.setItem("boardBy", BY); } catch {} renderBoard();
@@ -1057,11 +1320,15 @@ addEventListener("keydown", ev => { if (ev.key === "Escape" && !WHY.hidden) clos
 // ---------- wiring ----------
 function render() {
   if (!DATA) return;
-  const open = (DATA.todos || []).filter(isOpen).length;
-  $("#board-badge").textContent = open ? open : "";
-  if (!$("#boardview").hidden) return renderBoard();
+  const needs = needsItems(), open = (DATA.todos || []).filter(isOpen).length, live = DATA.sessions.filter(isLive).length;
+  $("#board-badge").textContent = open || ""; $("#nb-needs").textContent = needsCount(needs) || ""; $("#nb-live").textContent = live || "";
   const sessions = DATA.sessions.filter(inRange);
-  renderKpis(sessions); renderLive(); renderTodos(); renderUsage(); renderHours(); renderProjects(sessions); renderEvents(); renderLearn(); renderHistory(sessions);
+  if (VIEW === "overview") renderOverview(needs);
+  else if (VIEW === "sessions") renderHistory(sessions);
+  else if (VIEW === "session") renderSession(SID);
+  else if (VIEW === "tasks") TASKMODE === "board" ? renderBoard() : renderTodos();
+  else if (VIEW === "analytics") { renderKpis(sessions); renderUsage(); renderHours(); renderProjects(sessions); renderEvents(); renderLearn(); }
+  else if (VIEW === "settings") renderSettings();
 }
 
 async function load() {
@@ -1083,11 +1350,15 @@ async function load() {
     $("#mark").setAttribute("class", "mark " + st);
     $("#mark-title").textContent = {none: "No sessions", busy: "Claude is working", idle: "All sessions idle"}[st];
     $("#err").style.display = "none";
-    $("#updated").textContent = `Updated ${new Date().toLocaleTimeString()} · refreshes every ${PERIOD/1000}s · ${DATA.sessions.length} sessions on record`;
+    $("#fresh").textContent = `Live · every ${PERIOD/1000} s`; $("#fresh-dot").style.color = "var(--good)";
+    $("#live-pill").className = "live-pill"; $("#live-pill").lastChild.textContent = "Live";
+    $("#sp-ver").textContent = DATA.version ? "v" + DATA.version : ""; $("#cc-ver").textContent = newestCC() || "";
     render();
   } catch (e) {
     $("#err").innerHTML = "Can't reach the dashboard server. Start it with <code>sessionpulse tray</code> or <code>sessionpulse serve</code>.";
     $("#err").style.display = "block";
+    $("#live-pill").className = "live-pill off"; $("#live-pill").lastChild.textContent = "Offline";
+    $("#fresh").textContent = "Not updating"; $("#fresh-dot").style.color = "var(--crit)";
   }
 }
 
@@ -1102,8 +1373,7 @@ document.querySelectorAll("#metric button").forEach(b => b.addEventListener("cli
 $("#q").addEventListener("input", render);
 $("#state-filter").addEventListener("change", render);
 $("#theme").addEventListener("click", () => {
-  const cur = document.documentElement.dataset.theme
-    || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const cur = document.documentElement.dataset.theme || "dark";
   document.documentElement.dataset.theme = cur === "dark" ? "light" : "dark";
   try { localStorage.setItem("theme", document.documentElement.dataset.theme); } catch {}
   render();
@@ -1116,9 +1386,10 @@ try {
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 try { const b = localStorage.getItem("boardBy"); if (b && COLS[b]) { BY = b;
   document.querySelectorAll("#board-by button").forEach(x => x.setAttribute("aria-pressed", x.dataset.b === b)); } } catch {}
-if (location.hash === "#board") { $("#overview").hidden = true; $("#boardview").hidden = false;
-  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === "board")); }
+const tick = () => { $("#clock").textContent = new Date().toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit"}); };
+tick(); setInterval(tick, 1000);
 let PERIOD = 5000, TIMER = setInterval(load, PERIOD);
+route();
 load();
 </script>
 </body>
