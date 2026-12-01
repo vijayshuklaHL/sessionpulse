@@ -55,7 +55,7 @@ It reads the files Claude Code already writes under `~/.claude`. **Nothing leave
 
 ## Features
 
-- **Brief me:** a short spoken briefing of what's running, what needs you, what got done today and whether the setup is healthy, read by an on-device voice (nothing is sent anywhere). **Ctrl+K** opens a command bar to jump to any session or task or run an action; `J`/`K`/`D`/`O` work through Needs you.
+- **Brief me:** a short spoken briefing of what's running, what needs you, what got done today and whether the setup is healthy, read by an on-device voice (nothing is sent anywhere); press `B`, or pick it in the command bar. **Ctrl+K** opens a command bar to jump to any session or task or run an action; `J`/`K`/`D`/`O` work through Needs you.
 - **Brief (optional):** ask about your own work in plain words: "write my standup", "what's blocked?", "where did my time go this week?", "what should I do first tomorrow?". Claude answers from summaries of your sessions, your to-dos and your hours, with links to the sessions and tasks it used, and suggests to-dos you can add with one click.
 - **Brain:** a live map of how Claude works: the tools, subagents, skills and MCP servers it calls, with a pulse for every call as it happens and a feed of the latest calls.
 - **Needs you:** the Overview opens with what is waiting on you: open decisions, things you've waited on for more than 3 days, blockers named in each project's latest session summary, and new follow-ups to review.
