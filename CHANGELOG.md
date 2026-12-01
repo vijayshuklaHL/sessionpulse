@@ -22,6 +22,7 @@ Session continuity, and a new dashboard to see it.
 
 - `/api/data` carries the Session Pulse version and the session summaries.
 - Fixed: `sessionpulse --version` said 0.2.0 in 0.2.1.
+- Fixed: follow-ups failed with "Claude Code cannot be launched inside another Claude Code session" when the tray or server had been started from a terminal inside Claude Code.
 
 ## 0.2.1 (2026-11-05)
 

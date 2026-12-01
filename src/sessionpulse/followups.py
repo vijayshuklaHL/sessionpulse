@@ -273,6 +273,9 @@ def claude_bin(cfg):
     return None
 
 
+NESTED_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")
+
+
 def ask_claude(cfg, prompt, system=SYSTEM, schema=SCHEMA, usage=None):
     """Run `claude -p` and return its structured output. What the call used is added to the daily
     totals and, if given, to the `usage` dict."""
@@ -284,7 +287,9 @@ def ask_claude(cfg, prompt, system=SYSTEM, schema=SCHEMA, usage=None):
     cmd = [exe, "-p", "--model", cfg.followups_model, "--no-session-persistence", "--tools", "",
            "--settings", json.dumps({"disableAllHooks": True}), "--system-prompt", system,
            "--output-format", "json", "--json-schema", json.dumps(schema)]
-    env = {**os.environ, "SESSIONPULSE_CHILD": "1"}
+    # Started from a terminal inside Claude Code, the tray inherits CLAUDECODE, and claude refuses to run
+    # "inside another session". This call is its own short-lived session, so drop those markers.
+    env = {k: v for k, v in os.environ.items() if k not in NESTED_ENV} | {"SESSIONPULSE_CHILD": "1"}
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=work, env=env, timeout=TIMEOUT)
     try:
         out = json.loads(r.stdout)

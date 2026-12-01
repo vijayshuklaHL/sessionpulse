@@ -997,6 +997,21 @@ print(json.dumps({"is_error": False, "total_cost_usd": 0.001, "duration_ms": 900
 """
 
 
+class NestedClaudeTests(Fixture):
+    def test_claude_runs_even_when_started_inside_claude_code(self):
+        seen = {}
+        def fake_run(cmd, **kw):
+            seen.update(kw["env"])
+            raise RuntimeError("stop here")
+        self.cfg.claude_command = sys.executable
+        with unittest.mock.patch.dict(os.environ, {"CLAUDECODE": "1", "CLAUDE_CODE_ENTRYPOINT": "cli"}), \
+             unittest.mock.patch("subprocess.run", side_effect=fake_run), self.assertRaises(RuntimeError):
+            followups.ask_claude(self.cfg, "hi")
+        self.assertNotIn("CLAUDECODE", seen)
+        self.assertNotIn("CLAUDE_CODE_ENTRYPOINT", seen)
+        self.assertEqual(seen["SESSIONPULSE_CHILD"], "1")
+
+
 class EvalTests(unittest.TestCase):
     """The follow-up eval's fixtures and scoring (no model calls)."""
 
