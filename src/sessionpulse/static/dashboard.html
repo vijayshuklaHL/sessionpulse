@@ -1768,12 +1768,12 @@ function brainLayout() {  // rebuild nodes and links from the data; existing nod
   const core = keep({id: "core", kind: "core", label: one && projs[0] ? projs[0].label : "Claude", count: projs.reduce((a, p) => a + p.count, 0)});
   const link = (a, b, w, len) => { const e = {a, b, w, len}; edges.push(e); (a.kids ||= []).push(e); (b.ups ||= []).push(e); };
   const pmax = Math.max(1, ...projs.map(p => p.count));
-  if (!one) projs.forEach(p => { keep(Object.assign(p, {kind: "proj", kids: [], ups: []}), core); link(core, p, p.count / pmax, 150); });
+  if (!one) projs.forEach(p => { keep(Object.assign(p, {kind: "proj", kids: [], ups: []}), core); link(core, p, p.count / pmax, 175); });
   const tmax = Math.max(1, ...Object.values(T).flatMap(t => Object.values(t.by)));
   for (const [f, t] of Object.entries(T)) { if (!t.count) continue;
     const n = keep({id: "t:" + f, fam: f, kind: f.startsWith("mcp:") ? "mcp" : "tool", label: famLabel(f), count: t.count, by: t.by, kids: [], ups: []});
     if (one) link(core, n, t.count / Math.max(1, core.count), 120);
-    else for (const [pid, c] of Object.entries(t.by)) if (byId[pid]) link(byId[pid], n, c / tmax, 170);
+    else for (const [pid, c] of Object.entries(t.by)) if (byId[pid]) link(byId[pid], n, c / tmax, 145);
   }
   const per = {};
   for (const l of Object.values(L).sort((a, b) => b.count - a.count)) {
@@ -1783,10 +1783,10 @@ function brainLayout() {  // rebuild nodes and links from the data; existing nod
   for (const n of nodes) n.deg = (n.kids?.length || 0) + (n.ups?.length || 0);
   BR.nodes = nodes; BR.edges = edges; BR.byId = byId; BR.one = one;
   const S = 110 + 26 * Math.sqrt(nodes.length);  // the brain the graph lives in, sized to the graph
-  if (!BR.skull || fresh.length > nodes.length / 2) BR.skull = {rx: S * 1.45, ry: S};
+  if (!BR.skull || fresh.length > nodes.length / 2) BR.skull = {rx: S * 1.05, ry: S};
   if (fresh.length) settle(fresh.length === nodes.length ? null : new Set(fresh));  // lay out before drawing; old nodes don't move
 }
-const CHARGE = n => n.kind === "core" ? 80 : n.kind === "proj" ? 62 : n.kind === "leaf" ? 18 : 48;  // bigger nodes push harder
+const CHARGE = n => n.kind === "core" ? 80 : n.kind === "proj" ? 110 : n.kind === "leaf" ? 18 : 50;  // bigger nodes push harder; projects spread out
 function settle(only) {  // run the physics off screen until it's calm; with `only`, just those nodes move
   const N = BR.nodes, K = BR.skull, steps = only ? 160 : 420;
   for (let it = 0; it < steps; it++) {
@@ -1800,9 +1800,9 @@ function settle(only) {  // run the physics off screen until it's calm; with `on
     for (const e of BR.edges) { const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.hypot(dx, dy) || .01, f = (d - e.len) * .015 * a;
       e.a.vx += dx / d * f; e.a.vy += dy / d * f; e.b.vx -= dx / d * f; e.b.vy -= dy / d * f; }
     for (const n of N) {
-      const oy = -K.ry * .2;  // the cerebrum's middle: the graph stays inside it, clear of the cerebellum and stem
+      const oy = 0;  // the middle of the brain outline: the graph stays inside it
       if (n.kind === "core") { n.vx -= n.x * .05; n.vy -= (n.y - oy) * .05; }
-      const ex = n.x / (K.rx * .8), ey = (n.y - oy) / (K.ry * .66), e2 = ex * ex + ey * ey;
+      const ex = n.x / (K.rx * .78), ey = (n.y - oy) / (K.ry * .78), e2 = ex * ex + ey * ey;
       if (e2 > 1) { n.vx -= n.x * .02 * (e2 - 1); n.vy -= (n.y - oy) * .02 * (e2 - 1); }
       if ((only && !only.has(n)) || n.fx != null) { n.vx = n.vy = 0; continue; }
       n.vx *= .8; n.vy *= .8; n.x += Math.max(-10, Math.min(10, n.vx)); n.y += Math.max(-10, Math.min(10, n.vy));
@@ -1825,7 +1825,7 @@ function brainResize() {
   BR.view ||= {k: 1, x: 0, y: 0}; brainLayout(); brainFit();
 }
 function brainFit() { if (BR.fit === false || !BR.skull) return;
-  const K = BR.skull; BR.view = {k: Math.min((BR.w - 40) / (2 * K.rx * 1.04), (BR.h - 40) / (2 * K.ry * 1.08)), x: 0, y: 0}; }
+  const K = BR.skull; BR.view = {k: Math.min((BR.w - 40) / (2.5 * K.ry), (BR.h - 16) / (2.4 * K.ry)), x: 0, y: 0}; }
 const radius = n => n.kind === "core" ? 9 : n.kind === "leaf" ? 2.6 : 3.2 + 1.4 * Math.sqrt(n.deg);
 const toScreen = (x, y) => [BR.w / 2 + BR.view.x + x * BR.view.k, BR.h / 2 + BR.view.y + y * BR.view.k];
 const toWorld = (sx, sy) => [(sx - BR.w / 2 - BR.view.x) / BR.view.k, (sy - BR.h / 2 - BR.view.y) / BR.view.k];
@@ -1843,42 +1843,35 @@ function brainSpikes() {  // each new tool call lights its path for a moment: Cl
   });
   if (calls.length) BR.seen = calls[calls.length - 1].t; else if (first) BR.seen = new Date().toISOString();
 }
-let BRAIN_ART = null;  // the brain drawing, built once per size and theme
-function drawBrain(g, C) {  // a top view of a brain: two hemispheres with folds, behind the graph
-  const K = BR.skull, k = BR.view.k, [cx, cy] = toScreen(0, 0), rx = K.rx * k, ry = K.ry * k, key = [rx, ry, C.accent, C.muted].join();
+// The brain outline is Lucide's "brain" icon (lucide-static 1.85.0), under the ISC license:
+//   Copyright (c) 2026 Lucide Icons and Contributors
+//   Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
+//   granted, provided that the above copyright notice and this permission notice appear in all copies.
+//   THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL
+//   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+//   INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+//   ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+//   THIS SOFTWARE.
+const LUCIDE_BRAIN = ["M12 18V5", "M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4", "M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294",
+  "M17.996 5.125a4 4 0 012.526 5.77", "M18 18a4 4 0 002-7.465", "M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517",
+  "M6 18a4 4 0 01-2-7.465", "M6.004 5.125a4 4 0 00-2.526 5.77"];
+let BRAIN_ART = null;  // the outline, drawn once per size and theme
+function drawBrain(g, C) {
+  const K = BR.skull, k = BR.view.k, [cx, cy] = toScreen(0, 0), size = K.ry * 2.5 * k, key = [size, C.accent].join();
   if (!BRAIN_ART || BRAIN_ART.key !== key) {
-    const dpr = devicePixelRatio || 1, W = Math.ceil(rx * 2 + 40), H = Math.ceil(ry * 2 + 40), cv = document.createElement("canvas");
-    cv.width = W * dpr; cv.height = H * dpr; const b = cv.getContext("2d"); b.scale(dpr, dpr); const ox = W / 2, oy = H / 2;
-    // a side view, front to the left, drawn in a 200 x 150 box and scaled to the area the graph lives in
-    const M = new DOMMatrix().translate(ox - rx * 1.02, oy - ry * 1.05).scale(rx * 2.04 / 200, ry * 2.1 / 150);
-    const shape = d => { const q = new Path2D(); q.addPath(new Path2D(d), M); return q; };
-    const cerebrum = shape("M30 90 C14 70 18 34 55 21 C80 7 126 4 156 21 C182 35 194 60 186 85 C183 98 171 104 158 102 C150 108 135 111 122 106 C110 116 88 121 69 113 C54 108 44 100 39 95 C35 93 32 92 30 90 Z");
-    const cerebellum = shape("M140 104 C150 99 178 99 187 110 C191 123 172 131 155 129 C143 127 135 117 140 104 Z");
-    const stem = shape("M124 109 C128 124 127 138 122 150 L136 150 C139 136 141 123 143 113 Z");
-    const grad = b.createRadialGradient(ox - rx * .1, oy - ry * .2, ry * .1, ox, oy, rx * 1.05);
-    grad.addColorStop(0, C.accent + "26"); grad.addColorStop(1, C.accent + "06");
-    b.lineCap = "round"; b.lineJoin = "round";
-    for (const part of [stem, cerebellum, cerebrum]) { b.fillStyle = grad; b.fill(part); }
-    b.save(); b.clip(cerebrum); b.strokeStyle = C.accent;  // the folds of the cortex
-    for (let ring = 1; ring <= 8; ring++) {
-      const sc = 1.08 - ring * .12, seed = ring * 1.9; b.globalAlpha = .22 - ring * .018; b.lineWidth = 1.25; b.beginPath();
-      for (let i = 0; i <= 260; i++) { const t = i / 260 * Math.PI * 2, wob = 1 + .07 * Math.sin(t * 15 + seed) + .04 * Math.sin(t * 31 + seed * 2.3);
-        const x = ox - rx * .06 + Math.cos(t) * rx * .98 * sc * wob, y = oy - ry * .2 + Math.sin(t) * ry * .82 * sc * wob;
-        i ? b.lineTo(x, y) : b.moveTo(x, y); }
-      b.stroke();
-    }
-    b.restore();
-    b.save(); b.clip(cerebellum); b.globalAlpha = .28; b.strokeStyle = C.accent; b.lineWidth = 1;  // the cerebellum's fine folds
-    for (let i = 0; i < 9; i++) { const p0 = M.transformPoint(new DOMPoint(136, 104 + i * 3.4)), p1 = M.transformPoint(new DOMPoint(192, 101 + i * 3.6));
-      b.beginPath(); b.moveTo(p0.x, p0.y); b.quadraticCurveTo((p0.x + p1.x) / 2, p0.y + ry * .05, p1.x, p1.y); b.stroke(); }
-    b.restore();
-    b.globalAlpha = .5; b.strokeStyle = C.accent; b.lineWidth = 1.5;  // the two big grooves: lateral and central
-    b.stroke(shape("M58 93 C80 82 104 79 130 88")); b.stroke(shape("M101 12 C95 34 109 50 99 79"));
-    b.globalAlpha = .7; b.lineWidth = 1.7;
-    for (const part of [stem, cerebellum, cerebrum]) b.stroke(part);
-    BRAIN_ART = {key, cv, W, H};
+    const dpr = devicePixelRatio || 1, W = Math.ceil(size + 60), cv = document.createElement("canvas");
+    cv.width = W * dpr; cv.height = W * dpr; const b = cv.getContext("2d"); b.scale(dpr, dpr);
+    const M = new DOMMatrix().translate(W / 2, W / 2).scale(size / 24).translate(-12, -11.6);
+    const glow = b.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, size * .5);
+    glow.addColorStop(0, C.accent + "1c"); glow.addColorStop(.7, C.accent + "08"); glow.addColorStop(1, C.accent + "00");
+    b.fillStyle = glow; b.fillRect(0, 0, W, W);
+    const path = new Path2D(); for (const d of LUCIDE_BRAIN) path.addPath(new Path2D(d), M);
+    b.lineCap = "round"; b.lineJoin = "round"; b.strokeStyle = C.accent;
+    b.globalAlpha = .18; b.lineWidth = Math.max(6, size / 60); b.stroke(path);   // a soft halo
+    b.globalAlpha = .7; b.lineWidth = Math.max(1.6, size / 260); b.shadowColor = C.accent; b.shadowBlur = 14; b.stroke(path);
+    BRAIN_ART = {key, cv, W};
   }
-  g.globalAlpha = 1; g.drawImage(BRAIN_ART.cv, cx - BRAIN_ART.W / 2, cy - BRAIN_ART.H / 2, BRAIN_ART.W, BRAIN_ART.H);
+  g.globalAlpha = 1; g.drawImage(BRAIN_ART.cv, cx - BRAIN_ART.W / 2, cy - BRAIN_ART.W / 2, BRAIN_ART.W, BRAIN_ART.W);
 }
 function brainFrame(now) {
   const c = $("#brain"), g = c.getContext("2d"), C = brainColors(), w = BR.w, h = BR.h, k = BR.view.k;
@@ -1892,14 +1885,20 @@ function brainFrame(now) {
     if (L) { g.shadowColor = C.accent; g.shadowBlur = 10 * L; }
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.shadowBlur = 0;
   }
-  for (const n of BR.nodes) {  // nodes: one colour, sized by how connected they are; Claude, your pointer and live calls in the accent
+  const placed = [];  // label boxes already drawn: a label that would overlap one is left out (hover still shows it)
+  const order = [...BR.nodes].sort((a, b) => (b === H) - (a === H) || (b.kind === "core") - (a.kind === "core") || b.deg - a.deg);
+  for (const n of order) {  // nodes: one colour, sized by how connected they are; Claude, your pointer and live calls in the accent
     const [x, y] = toScreen(n.x, n.y), r = radius(n) * Math.max(.75, Math.min(1.7, k)), L = lit(n);
     const accent = n.kind === "core" || n === H || L, dim = near && !near.has(n);
     g.globalAlpha = dim ? .18 : 1; g.fillStyle = accent ? C.accent : near?.has(n) ? C.text : C.node;
     if (accent) { g.shadowColor = C.accent; g.shadowBlur = 14 + 16 * L; }
     g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill(); g.shadowBlur = 0;
     if (n.live) { g.globalAlpha = dim ? .18 : .9; g.strokeStyle = C.accent; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r + 3, 0, 6.28); g.stroke(); }
-    const show = n.kind === "core" || n.kind === "proj" || n === H || near?.has(n) || k > (n.kind === "leaf" ? 1.5 : .95);
+    let show = n.kind === "core" || n.kind === "proj" || n === H || near?.has(n) || k > (n.kind === "leaf" ? 1.5 : .95);
+    if (show) { g.font = `${n.kind === "core" || n.kind === "proj" ? 600 : 400} ${n.kind === "core" ? 13 : n.kind === "leaf" ? 10.5 : 11.5}px ${n.kind === "leaf" ? C.mono : C.font}`;
+      const tw = g.measureText(n.label).width, box = [x - tw / 2 - 2, y + r + 3, tw + 4, 15];
+      if (n !== H && n.kind !== "core" && placed.some(q => box[0] < q[0] + q[2] && q[0] < box[0] + box[2] && box[1] < q[1] + q[3] && q[1] < box[1] + box[3])) show = false;
+      else placed.push(box); }
     if (show) { g.globalAlpha = dim ? .12 : n.kind === "leaf" && !near ? Math.min(1, (k - 1.5) * 3) : near && n !== H ? .9 : .85;
       g.fillStyle = n === H ? C.text : C.sec;
       g.font = `${n.kind === "core" || n.kind === "proj" ? 600 : 400} ${n.kind === "core" ? 13 : n.kind === "leaf" ? 10.5 : 11.5}px ${n.kind === "leaf" ? C.mono : C.font}`;
