@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en" data-od-preview-ready="false">
+<head>
+<meta name="od-motion-output" content="video">
+<meta name="od-motion-audio" content="required">
+<link rel="alternate" type="video/mp4" href="session-pulse-launch-promo.mp4">
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Session Pulse — Launch Promo</title>
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face{font-family:InterD;src:url('assets/inter-regular.ttf') format('truetype');font-weight:400;font-display:block}
+@font-face{font-family:InterD;src:url('assets/inter-semibold.ttf') format('truetype');font-weight:600;font-display:block}
+@font-face{font-family:InstrumentI;src:url('assets/instrument-serif-italic.ttf') format('truetype');font-display:block}
+@font-face{font-family:JBMono;src:url('assets/jetbrains-mono-regular.ttf') format('truetype');font-display:block}
+:root{--bg:#080B14;--accent:#8B7CFF}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden}
+#viewport{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+#main{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;background:var(--bg);overflow:hidden}
+#main canvas{display:block;width:1920px;height:1080px}
+#controls{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:14px;width:min(900px,92vw);padding:12px 18px;border-radius:14px;background:#101626dd;color:#fff;font:600 13px ui-monospace,Menlo,monospace;opacity:0;transition:opacity .2s}
+#controls:hover,#controls:focus-within{opacity:1}
+#controls button{font:inherit;letter-spacing:.06em;background:var(--accent);color:#080B14;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;min-width:88px}
+#controls button:focus-visible,#scrub:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#scrub{flex:1;accent-color:var(--accent)}
+#tc{min-width:110px;text-align:right;font-variant-numeric:tabular-nums}
+html.od-export #controls{display:none!important}
+html.od-export #main{left:0!important;top:0!important;transform:none!important}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="main" data-composition-id="main" data-start="0" data-duration="25" data-width="1920" data-height="1080">
+    <canvas id="stage" width="1920" height="1080"></canvas>
+    <audio id="soundtrack" src="assets/soundtrack.mp3" data-start="0" data-duration="25" data-track-index="2" data-volume="0.85" preload="auto"></audio>
+  </div>
+</div>
+<div id="controls">
+  <button id="playBtn" type="button" aria-label="Play or pause">PAUSE</button>
+  <input id="scrub" type="range" min="0" max="25" step="0.01" value="0" aria-label="Timeline position">
+  <span id="tc">0.00 / 25.00</span>
+</div>
+
+<script>
+/* ============================================================
+   Session Pulse — 25 s launch promo, adapted from the Product
+   Promo build: one canvas, one GSAP master timeline as the only
+   clock, every visible value a pure function of t.
+   ============================================================ */
+const CFG = {
+  duration: 25, w: 1920, h: 1080, reducedAt: 9.4, beat: 0.6,
+  bg: '#080B14', surface: '#101626', card: '#171F32', border: '#25314A', black: '#05070D',
+  fg: '#F4F6FC', fg2: '#C4CBDA', muted: '#8995AD',
+  violet: '#8B7CFF', violetFg: '#B4AAFF', violetBg: '#262046', cyan: '#40D9FF', cyanBg: '#11303A',
+  green: '#35D399', greenBg: '#10322A', amber: '#FFB547', amberBg: '#3A2E14', red: '#FF667A', redBg: '#3A1E26',
+  orange: '#F0A24A'
+};
+const F = { sans: 'InterD, system-ui, sans-serif', ital: 'InstrumentI, Georgia, serif', mono: 'JBMono, ui-monospace, Menlo, monospace' };
+const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
+const TAU = Math.PI * 2;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const EZ = {
+  o3: k => 1 - Math.pow(1 - k, 3), i3: k => k * k * k, io3: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2,
+  expo: k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k), back: k => { const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }
+};
+function spring(dt, w = 16, z = 0.55) { if (dt <= 0) return 0; const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * dt) * (Math.cos(wd * dt) + z * w / wd * Math.sin(wd * dt)); }
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/* ---------- images ---------- */
+const IMG = {}; const names = ['card-handoff', 'card-morning-brief', 'card-next-up', 'panel-brain-graph', 'panel-goals', 'panel-needs-you', 'screen-brief-today'];
+const imgReady = Promise.all(names.map(n => new Promise(res => { const i = new Image(); i.onload = () => { (i.decode ? i.decode() : Promise.resolve()).catch(() => {}).then(res); }; i.onerror = res; i.src = 'assets/' + n + '.png'; IMG[n] = i; })));
+
+/* ---------- helpers ---------- */
+const font = (size, fam, weight = '') => `${weight} ${size}px ${fam}`.trim();
+function tw(s, size, fam, weight = '') { ctx.font = font(size, fam, weight); return ctx.measureText(s).width; }
+function txt(s, x, y, size, fam, color, align = 'left', alpha = 1, weight = '', ls = 0) {
+  if (alpha <= 0.002 || !s) return;
+  ctx.save(); ctx.globalAlpha *= clamp(alpha); ctx.font = font(size, fam, weight); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if (ls) ctx.letterSpacing = ls + 'px'; ctx.fillText(s, x, y); ctx.restore();
+}
+function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function box(x, y, w, h, r, fill, stroke, lw = 2) { rr(ctx, x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } }
+function dot(x, y, r, color) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = color; ctx.fill(); }
+function check(x, y, s, color, lw = 3) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - s * 0.5, y); ctx.lineTo(x - s * 0.12, y + s * 0.38); ctx.lineTo(x + s * 0.55, y - s * 0.42); ctx.stroke(); ctx.restore(); }
+const beatEnv = t => Math.exp(-((t % CFG.beat)) * 9);
+
+/* headline parts: [{s, it?, q?}] — typed (chars) or risen (p) */
+function lineParts(parts, x, y, size, color, o = {}) {
+  const weight = o.weight || '600', align = o.align || 'left';
+  const wOf = p => p.it ? tw(p.s, size * 1.12, F.ital) : tw(p.s, size, F.sans, weight);
+  const total = parts.reduce((a, p) => a + wOf(p), 0);
+  let cx = align === 'center' ? x - total / 2 : x, left = o.chars == null ? 1e9 : o.chars;
+  const p = o.p == null ? 1 : o.p; if (p <= 0) return;
+  ctx.save();
+  if (o.p != null) { ctx.beginPath(); ctx.rect(x - 40 - (align === 'center' ? total / 2 : 0), y - size * 1.1, total + 120, size * 1.55); ctx.clip(); ctx.translate(0, (1 - EZ.expo(p)) * size * 1.1); ctx.globalAlpha *= clamp(p * 5); }
+  for (const part of parts) {
+    const w = wOf(part);
+    if (part.q) { if (left > 0 && o.q) o.q(cx, y, size); left -= 1; cx += w; continue; }
+    const n = Math.max(0, Math.min(part.s.length, Math.floor(left)));
+    if (n > 0) { const s = part.s.slice(0, n); if (part.it) txt(s, cx, y, size * 1.12, F.ital, CFG.violet); else txt(s, cx, y, size, F.sans, color, 'left', 1, weight); }
+    left -= part.s.length; cx += w;
+  }
+  ctx.restore();
+}
+
+/* ---------- the logo: a terminal chevron whose cursor becomes a pulse line ---------- */
+const CHEV = [[5, 11], [10, 16], [5, 21]];
+const PULSE = [[12.5, 16], [15, 16], [16.8, 13], [19.2, 20.5], [21.8, 9], [24.2, 18], [25.6, 16], [28, 16]];
+const plen = pts => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; };
+function polyPath(pts, p) {
+  const total = plen(pts); let rem = p * total; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (rem >= d) { ctx.lineTo(pts[i][0], pts[i][1]); rem -= d; }
+    else { const k = rem / d; ctx.lineTo(lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)); break; }
+  }
+}
+// (x, y) = left end of the chevron's centre line; s = px per grid unit
+function mark(x, y, s, pc, pp, cur, glow = 0, alpha = 1) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x - 5 * s, y - 16 * s); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.6;
+  if (pc > 0) { ctx.strokeStyle = CFG.fg; polyPath(CHEV, pc); ctx.stroke(); }
+  if (pp > 0) { ctx.strokeStyle = CFG.orange; if (glow) { ctx.shadowColor = CFG.orange; ctx.shadowBlur = glow; } polyPath(PULSE, pp); ctx.stroke(); ctx.shadowBlur = 0; }
+  if (cur > 0) { ctx.fillStyle = CFG.fg; ctx.globalAlpha *= cur; ctx.fillRect(29.3, 15.35, 2.6, 1.3); }
+  ctx.restore();
+}
+
+/* ---------- cards made of the real screenshots ---------- */
+// draws image `name` as a rounded card centred at cx,cy, width w; ov(s) draws overlays in image coords
+function imgCard(name, cx, cy, w, sc, rot, alpha, o = {}) {
+  const im = IMG[name]; if (!im || !im.naturalWidth || alpha <= 0.002) return;
+  const iw = o.sw || im.naturalWidth, ih = o.sh || im.naturalHeight, h = o.h || w * ih / iw, s = w / iw;
+  ctx.save(); ctx.globalAlpha *= clamp(alpha); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sc, sc);
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24; box(-w / 2, -h / 2, w, h, 16, o.fill || CFG.surface); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.save(); rr(ctx, -w / 2, -h / 2, w, h, 16); ctx.clip(); ctx.imageSmoothingQuality = 'high';
+  const sx = o.sx || 0, sy = o.sy || 0;
+  ctx.translate(-w / 2 + (o.pad || 0), -h / 2 + (o.pad || 0));
+  const dw = w - 2 * (o.pad || 0), dh = h - 2 * (o.pad || 0); const k = dw / iw;
+  ctx.drawImage(im, sx, sy, iw, ih, 0, 0, dw, dh);
+  if (o.ov) { ctx.save(); ctx.scale(k, k); ctx.translate(-sx, -sy); o.ov(k); ctx.restore(); }
+  ctx.restore(); box(-w / 2, -h / 2, w, h, 16, null, CFG.border, 1.5); ctx.restore();
+}
+const popS = (t, t0, w = 17, z = 0.6) => 0.55 + 0.45 * spring(t - t0, w, z);
+
+/* ---------- terminal window ---------- */
+function termWin(x, y, w, h, title, alpha = 1) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20; box(x, y, w, h, 16, CFG.black, null); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  box(x, y, w, h, 16, null, CFG.border, 2); ctx.save(); rr(ctx, x, y, w, 48, 16); ctx.clip(); ctx.fillStyle = CFG.surface; ctx.fillRect(x, y, w, 48); ctx.restore();
+  [0, 1, 2].forEach(i => dot(x + 28 + i * 24, y + 24, 6, CFG.border)); txt(title, x + w / 2, y + 30, 18, F.mono, CFG.muted, 'center'); ctx.restore();
+}
+function cursorArrow(x, y, press) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(1.5 - press * 0.12, 1.5 - press * 0.12); ctx.beginPath();
+  [[0, 0], [0, 22], [5.5, 17], [9, 26], [13, 24.5], [9.5, 16], [16, 16]].forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+  ctx.fillStyle = CFG.fg; ctx.strokeStyle = CFG.bg; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; ctx.stroke(); ctx.fill(); ctx.restore();
+}
+
+/* ================= 01–02 HOOK + LEFTOVERS (terminal) ================= */
+const SESS = [
+  { p: 'orders-api', d: 'Add a rate limiter behind a flag', t0: 0.25 },
+  { p: 'infra-terraform', d: 'Move staging to the new VPC', t0: 0.65 },
+  { p: 'billing-service', d: 'Add EU tax handling to invoices', t0: 1.05 }
+];
+function termScene(t) {
+  const dim = 1 - 0.45 * seg(t, 3.0, 3.4), ta = seg(t, 0, 0.2);
+  const k = 0.96 + 0.04 * EZ.o3(seg(t, 0, 0.3));
+  ctx.save(); ctx.translate(960, 280); ctx.scale(k, k); ctx.translate(-960, -280);
+  termWin(300, 110, 1320, 340, 'claude — 3 sessions', ta * dim);
+  ctx.globalAlpha = ta * dim;
+  SESS.forEach((s, i) => {
+    const y = 232 + i * 74, n = (t - s.t0) * 90; if (n <= 0) return;
+    const wd = t > s.t0 + 0.5;
+    dot(350, y - 10, 8, wd ? CFG.green : CFG.cyan);
+    txt(s.p.slice(0, Math.floor(n)), 380, y, 28, F.mono, CFG.fg);
+    txt(s.d.slice(0, Math.max(0, Math.floor(n - s.p.length))), 690, y, 28, F.mono, CFG.fg2);
+    const dt = t - (s.t0 + 0.5);
+    if (dt > 0) { const sc = 0.5 + 0.5 * spring(dt, 20, 0.5); ctx.save(); ctx.translate(1395, y - 10); ctx.scale(sc, sc); check(0, 0, 26, CFG.green, 4); txt('done', 24, 10, 28, F.mono, CFG.green); ctx.restore(); }
+  });
+  if (t > 1.5 && t < 3.4) { const b = Math.floor(t * 2.5) % 2; if (b === 0) { ctx.fillStyle = CFG.fg; ctx.fillRect(380, 420 - 20, 14, 26); } } // prompt cursor
+  ctx.restore();
+  // headline
+  const ha = 1 - seg(t, 3.0, 3.35);
+  if (ha > 0) {
+    ctx.save(); ctx.globalAlpha *= ha;
+    lineParts([{ s: 'Your agents ' }, { s: 'finished', it: 1 }, { s: '.' }], 960, 640, 100, CFG.fg, { align: 'center', chars: (t - 1.6) * 40 });
+    lineParts([{ s: 'But what did they leave behind' }, { s: '?', q: 1 }], 960, 760, 60, CFG.fg2, {
+      align: 'center', weight: '400', chars: (t - 2.2) * 50,
+      q: (x, y, size) => {
+        const a = t - 2.8; if (a < 0) return;
+        const m = EZ.io3(seg(t, 2.95, 3.1));
+        if (m < 1) { ctx.save(); ctx.translate(x + size * 0.28, y); ctx.scale(lerp(1, 1.5, m), lerp(1, 0.08, m)); const sc = 0.4 + 0.6 * spring(a, 22, 0.5); ctx.scale(sc, sc); txt('?', -size * 0.28, 0, size, F.sans, CFG.fg2, 'left', 1, 400); ctx.restore(); }
+        if (m > 0 && Math.floor(t * 3) % 2 === 0) { ctx.fillStyle = CFG.fg; ctx.fillRect(x + 4, y - 7, 36, 8); }
+      }
+    });
+    ctx.restore();
+  }
+}
+
+/* ---------- loose-end tags ---------- */
+const TAGS = [
+  { k: 'Waiting on', b: 'cloud quota increase', fg: CFG.amber, bg: CFG.amberBg, t0: 3.0, S: [520, 570, -5] },
+  { k: 'Blocked', b: 'payments team approval', fg: CFG.red, bg: CFG.redBg, t0: 3.6, S: [1400, 610, 4] },
+  { k: 'Decide', b: '100 or 300 requests/min?', fg: CFG.violetFg, bg: CFG.violetBg, t0: 4.2, S: [960, 740, -2.5] },
+  { k: 'Checklist', b: 'remove the retry wrapper', fg: CFG.fg2, bg: CFG.border, t0: 4.8, S: [430, 880, 5] },
+  { k: 'Waiting 3d', b: 'crash report, iOS 19.1', fg: CFG.amber, bg: CFG.amberBg, t0: 5.4, S: [1480, 870, -4] },
+  { k: 'Decide', b: 'backup retention: 14 or 30 days', fg: CFG.violetFg, bg: CFG.violetBg, t0: 6.0, S: [990, 985, 2] }
+];
+const TW = 720, TH = 92;
+function drawTag(i, cx, cy, rot, sc, alpha) {
+  const g = TAGS[i]; if (alpha <= 0.002) return;
+  ctx.save(); ctx.globalAlpha *= clamp(alpha); ctx.translate(cx, cy); ctx.rotate(rot * Math.PI / 180); ctx.scale(sc, sc);
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 12; box(-TW / 2, -TH / 2, TW, TH, 12, CFG.card, null); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  box(-TW / 2, -TH / 2, TW, TH, 12, null, CFG.border, 1.5);
+  const pw = tw(g.k, 22, F.mono) + 28; box(-TW / 2 + 22, -20, pw, 40, 8, g.bg, null); txt(g.k, -TW / 2 + 22 + pw / 2, 8, 22, F.mono, g.fg, 'center');
+  txt(g.b, -TW / 2 + 22 + pw + 20, 10, 29, F.sans, CFG.fg, 'left', 1, '400'); ctx.restore();
+}
+function tagsLayer(t) {
+  if (t < 3.0 || t > 7.8) return;
+  TAGS.forEach((g, i) => {
+    const dt = t - g.t0; if (dt < 0) return;
+    const u = EZ.back(seg(t, g.t0, g.t0 + 0.45)), j = Math.floor(t * 12);
+    const jx = (hash(j * 3 + i) - 0.5) * 7 * seg(t, g.t0 + 0.45, g.t0 + 0.6), jy = (hash(j * 5 + i + 9) - 0.5) * 7 * seg(t, g.t0 + 0.45, g.t0 + 0.6), jr = (hash(j * 7 + i + 3) - 0.5) * 1.2;
+    let x = lerp(960, g.S[0], u) + jx, y = lerp(300, g.S[1], u) + jy, r = g.S[2] * u + jr, sc = 0.3 + 0.7 * clamp(spring(dt, 20, 0.62), 0, 1.15);
+    const tf = 6.75 + i * 0.05, f = EZ.io3(seg(t, tf, tf + 0.5));
+    if (f > 0) { const ky = 540 + (i - 2.5) * 108; x = lerp(g.S[0], 1390, f); y = lerp(g.S[1], ky, f); r = g.S[2] * (1 - f); sc = lerp(1, 1, f); }
+    drawTag(i, x, y, r, sc, seg(t, g.t0, g.t0 + 0.06) * (1 - seg(t, 7.45 + i * 0.03, 7.78)));
+  });
+}
+function pulseSweep(t) {
+  if (t < 6.5 || t > 7.35) return;
+  const hx = lerp(-300, 2400, EZ.io3(seg(t, 6.55, 7.25))), s = 10, y = 540;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = CFG.orange; ctx.lineWidth = 6; ctx.shadowColor = CFG.orange; ctx.shadowBlur = 22;
+  for (let k = 0; k < 4; k++) { ctx.globalAlpha = 0.9 * (1 - k * 0.25); ctx.beginPath(); ctx.moveTo(hx - 23 * s - 260 * (k + 1), y); ctx.lineTo(hx - 23 * s - 260 * k, y); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.translate(hx - 28 * s, y - 16 * s); ctx.scale(s, s); ctx.lineWidth = 0.6; polyPath(PULSE, 1); ctx.stroke(); ctx.restore();
+}
+
+/* ================= 03 CATCH ================= */
+function catchScene(t) {
+  const pa = seg(t, 7.4, 7.75), drift = 1 + 0.02 * seg(t, 7.8, 10.5);
+  if (pa > 0) imgCard('panel-needs-you', 1390, 540, 860, drift * (0.94 + 0.06 * EZ.o3(pa)), 0, pa);
+  lineParts([{ s: 'Session Pulse ' }, { s: 'catches', it: 1 }], 100, 455, 68, CFG.fg, { p: seg(t, 7.2, 7.7) });
+  lineParts([{ s: 'every loose end.' }], 100, 545, 68, CFG.fg, { p: seg(t, 7.35, 7.85) });
+  const dt = t - 9.0;
+  if (dt > 0) { const s = spring(dt, 15, 0.6); imgCard('card-next-up', 1390, 330 - (1 - s) * 620, 1000, 1.05 + 0.02 * s, (-1.4 - (1 - s) * 6) * Math.PI / 180, 1); }
+}
+
+/* ================= 04 PICK UP ================= */
+function stamp(text, cx, cy, rot, dt) {
+  if (dt < 0) return;
+  const sc = lerp(2.6, 1, EZ.expo(seg(dt, 0, 0.14))) * (1 + 0.04 * Math.sin(dt * 40) * Math.exp(-dt * 12));
+  ctx.save(); ctx.globalAlpha *= seg(dt, 0, 0.05); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sc, sc);
+  const w = tw(text, 108, F.sans, '600') + 80; box(-w / 2, -84, w, 168, 22, CFG.bg, CFG.green, 8); txt(text, 0, 38, 108, F.sans, CFG.green, 'center', 1, '600', 1); ctx.restore();
+}
+function pickScene(t) {
+  const shake = (t > 13.2 && t < 13.45) ? Math.exp(-(t - 13.2) * 22) * 9 * Math.sin((t - 13.2) * 120) : 0;
+  ctx.save(); ctx.translate(shake, -shake * 0.6);
+  lineParts([{ s: 'Pick up' }], 100, 300, 88, CFG.fg, { p: seg(t, 10.7, 11.2) });
+  lineParts([{ s: 'exactly', it: 1 }, { s: ' where' }], 100, 395, 88, CFG.fg, { p: seg(t, 10.85, 11.35) });
+  lineParts([{ s: 'you left off.' }], 100, 490, 88, CFG.fg, { p: seg(t, 11.0, 11.5) });
+  const cx = 1420, cy = 500, W = 840, s = W / 628, x0 = cx - W / 2, y0 = cy - (507 * s) / 2;
+  const grow = 1 + 0.03 * seg(t, 11.2, 13.3), push = popS(t, 10.55, 14, 0.7);
+  const cf = (t > 11.9 ? seg(t, 11.9, 11.97) * (1 - seg(t, 12.75, 12.95)) : 0);
+  imgCard('card-handoff', cx, cy, W, push * grow, 0, seg(t, 10.5, 10.62), {
+    ov: k => { if (cf > 0) { ctx.globalAlpha = cf; rr(ctx, 40, 426, 272, 56, 12); ctx.fillStyle = CFG.green; ctx.fill(); ctx.globalAlpha = cf; check(112, 452, 24, CFG.bg, 4); txt('Copied', 140, 462, 26, F.sans, CFG.bg, 'left', 1, '600'); ctx.globalAlpha = 1; } }
+  });
+  // terminal
+  const slide = (1 - EZ.o3(seg(t, 11.95, 12.3))) * 420;
+  if (t > 11.9) {
+    ctx.save(); ctx.translate(0, slide); termWin(100, 640, 800, 280, 'claude', 1);
+    const cmd = '$ claude --resume 72a7ce1c…', n = Math.floor((t - 12.35) * 40);
+    txt(cmd.slice(0, Math.max(0, Math.min(cmd.length, n))), 140, 740, 32, F.mono, CFG.fg);
+    if (t < 13.1 && Math.floor(t * 4) % 2 === 0) ctx.fillRect(140 + Math.max(0, Math.min(cmd.length, n)) * 19.2 + 2, 716, 14, 28);
+    if (t > 13.0) { const a = seg(t, 13.0, 13.12); const pr = 1 + 0.35 * Math.sin((t - 13.0) * 7) ; dot(150, 805, 9 * (t > 13.2 ? pr : 1), CFG.cyan); txt('working', 176, 815, 30, F.mono, CFG.cyan, 'left', a); txt('infra-terraform', 330, 815, 30, F.mono, CFG.muted, 'left', a); }
+    ctx.restore();
+  }
+  // pointer
+  if (t > 11.1 && t < 12.8) {
+    const m = EZ.io3(seg(t, 11.1, 11.85)); const bx = x0 + 176 * s, by = y0 + 458 * s;
+    const px = lerp(1780, bx, m), py = lerp(980, by, m) + Math.sin(m * Math.PI) * -40, press = (t > 11.88 && t < 12.0) ? 1 : 0;
+    if (t > 11.88 && t < 12.2) { const u = seg(t, 11.9, 12.2); ctx.save(); ctx.globalAlpha = 1 - u; ctx.strokeStyle = CFG.violetFg; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx, by, 12 + u * 50, 0, TAU); ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha *= seg(t, 11.1, 11.3) * (1 - seg(t, 12.5, 12.8)); cursorArrow(px, py, press); ctx.restore();
+  }
+  stamp('Picked up.', 1330, 640, -0.1, t - 13.2);
+  ctx.restore();
+}
+
+/* ================= 05 BRIEF ================= */
+const GOAL_T = 18.6;
+function briefScene(t) {
+  lineParts([{ s: 'Your ' }, { s: 'morning', it: 1 }, { s: ' brief,' }], 100, 145, 62, CFG.fg, { p: seg(t, 15.25, 15.75) });
+  lineParts([{ s: 'written from your own work.' }], 100, 222, 62, CFG.fg, { p: seg(t, 15.4, 15.9) });
+  // 15.3–16.2: the Brief page
+  const sa = seg(t, 15.3, 15.38) * (1 - seg(t, 16.0, 16.25));
+  if (sa > 0) imgCard('screen-brief-today', 1190, 690, 1260, popS(t, 15.3, 14, 0.62) * (1 + 0.02 * seg(t, 15.5, 16.2)) * (1 - 0.04 * seg(t, 16.0, 16.25)), (1.2 - (1 - spring(t - 15.3, 14, 0.62)) * 3) * Math.PI / 180, sa);
+  // 16.2+: the morning brief, zoomed to Top 3, and the goals panel
+  if (t >= 16.2) {
+    const z = EZ.io3(seg(t, 16.3, 16.8)), sw = lerp(2107, 1650, z), sh = sw * 344 / 1004, sx = 0, sy = lerp(0, 940, z);
+    const bs = popS(t, 16.2, 16, 0.65), rev = [16.8, 17.4, 18.0], bands = [[1082, 1155], [1156, 1229], [1230, 1302]], cx = [21, 21, 21], cyy = [1107, 1180, 1253];
+    imgCard('card-morning-brief', 630, 600, 1060, bs, 0, seg(t, 16.2, 16.28), {
+      pad: 28, h: 400, sw: sw, sh: sh, sx: sx, sy: sy,
+      ov: k => {
+        bands.forEach((b, i) => { const a = 1 - seg(t, rev[i], rev[i] + 0.16); if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = CFG.surface; ctx.fillRect(-4, b[0], 2200, b[1] - b[0]); ctx.globalAlpha = 1; } });
+        rev.forEach((r, i) => { const u = seg(t, r, r + 0.5); if (u > 0 && u < 1) { ctx.globalAlpha = 1 - u; ctx.strokeStyle = CFG.violetFg; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx[i], cyy[i], 26 + u * 22, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; } });
+      }
+    });
+    // goals panel
+    const gk = 640 / 1077, gt = clamp((t - GOAL_T) / 0.1, 0, 1), bar = EZ.io3(seg(t, GOAL_T + 0.1, GOAL_T + 0.65));
+    imgCard('panel-goals', 1520, 600, 640, popS(t, 16.35, 16, 0.65), 0, seg(t, 16.35, 16.43), {
+      ov: k => {
+        if (t >= GOAL_T) {
+          ctx.globalAlpha = gt; ctx.fillStyle = CFG.surface; ctx.fillRect(880, 36, 168, 44); txt('2 of 3 done', 1043, 66, 25, F.sans, CFG.muted, 'right'); ctx.globalAlpha = 1;
+          const sp = 0.7 + 0.3 * clamp(spring(t - GOAL_T, 22, 0.5), 0, 1.3); ctx.save(); ctx.translate(71, 307); ctx.scale(sp, sp); box(-17, -17, 34, 34, 7, CFG.green); check(0, 0, 20, CFG.bg, 4); ctx.restore();
+          ctx.globalAlpha = 0.5 * gt; ctx.fillStyle = CFG.card; ctx.fillRect(106, 288, 380, 38); ctx.globalAlpha = gt; ctx.fillStyle = CFG.muted; ctx.fillRect(112, 306, lerp(0, 355, EZ.o3(seg(t, GOAL_T, GOAL_T + 0.25))), 2.5); ctx.globalAlpha = 1;
+          box(33, 98, lerp(333, 673, bar), 12, 6, CFG.green);
+        }
+      }
+    });
+    // chips
+    txt('GOALS', 1200, 372, 22, F.mono, CFG.muted, 'left', seg(t, 16.5, 16.8), '', 3);
+    txt(t >= GOAL_T ? '2 of 3 done' : '1 of 3 done', 1840, 372, 22, F.mono, t >= GOAL_T ? CFG.green : CFG.muted, 'right', seg(t, 16.5, 16.8), '', 1);
+    txt('TOP 3 FOR TODAY', 100, 372, 22, F.mono, CFG.muted, 'left', seg(t, 16.5, 16.8), '', 3);
+  }
+}
+
+/* ================= 06 BRAIN ================= */
+const NODES = [[1284, 799, 'Claude', ''], [1085, 207, 'orders-api', 'project'], [736, 1111, 'Edit files', 'tool'], [757, 1461, 'token_bucket.py', 'file']];
+const LEGS = [[20.0, 20.55], [20.7, 21.25], [21.4, 21.9]];
+function brainScene(t) {
+  const pa = seg(t, 19.6, 19.9), W = 1050;
+  lineParts([{ s: 'See how Claude' }], 100, 400, 72, CFG.fg, { p: seg(t, 19.7, 20.2) });
+  lineParts([{ s: 'works', it: 1 }, { s: '.' }], 100, 495, 72, CFG.fg, { p: seg(t, 19.85, 20.35) });
+  imgCard('panel-brain-graph', 1325, 540, W, 0.97 + 0.03 * EZ.o3(pa), 0, pa, {
+    ov: k => {
+      ctx.lineCap = 'round'; ctx.strokeStyle = CFG.violet; ctx.lineWidth = 10;
+      LEGS.forEach((l, i) => { const u = EZ.io3(seg(t, l[0], l[1])); if (u > 0) { const a = NODES[i], b = NODES[i + 1]; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(lerp(a[0], b[0], u), lerp(a[1], b[1], u)); ctx.stroke(); } });
+      NODES.forEach((n, i) => { const at = i === 0 ? 19.95 : LEGS[i - 1][1] - 0.05, u = seg(t, at, at + 0.25); if (u > 0) { ctx.globalAlpha = u; ctx.beginPath(); ctx.arc(n[0], n[1], 44 * (1.3 - 0.3 * u), 0, TAU); ctx.fillStyle = 'rgba(139,124,255,0.25)'; ctx.fill(); ctx.lineWidth = 9; ctx.stroke(); ctx.globalAlpha = 1; } });
+    }
+  });
+  NODES.forEach((n, i) => { const at = i === 0 ? 19.95 : LEGS[i - 1][1] - 0.05, u = seg(t, at, at + 0.25), y = 640 + i * 52; dot(112, y - 9, 8, u > 0 ? CFG.violet : CFG.border); txt(n[2], 136, y, 28, F.mono, u > 0 ? CFG.fg : CFG.muted, 'left', 0.4 + 0.6 * pa); txt(n[3], 136 + tw(n[2], 28, F.mono) + 20, y, 22, F.mono, CFG.muted, 'left', 0.4 + 0.6 * pa); });
+}
+
+/* ================= 07 END ================= */
+function endScene(t) {
+  const sc = 12, wm = 'Session Pulse', wsz = 118, ww = tw(wm, wsz, F.sans, '600'), mw = 23 * sc + 30, gap = 52, total = mw + gap + ww, gx = (1920 - total) / 2, my = 380;
+  const pc = EZ.io3(seg(t, 22.0, 22.45)), pp = EZ.io3(seg(t, 22.4, 23.1)), cur = t > 23.15 ? (Math.floor((t - 23.15) * 2.5) % 2 === 0 ? 1 : 0.15) : 0;
+  mark(gx, my, sc, pc, pp, cur, 26 * seg(t, 22.4, 22.8));
+  const wp = seg(t, 23.0, 23.5);
+  lineParts([{ s: wm }], gx + mw + gap, my + 44, wsz, CFG.fg, { p: wp });
+  const ta = seg(t, 23.4, 23.7); txt('Observe. Understand. Coordinate.', 960, 560 + (1 - EZ.o3(ta)) * 20, 44, F.sans, CFG.fg2, 'center', ta, '400');
+  const pa = seg(t, 23.7, 24.0), pt = 'pipx install sessionpulse', pw = tw(pt, 38, F.mono) + 80;
+  ctx.save(); ctx.globalAlpha *= pa; ctx.translate(960, 690 + (1 - EZ.o3(pa)) * 20); const ps = 0.94 + 0.06 * spring(t - 23.7, 16, 0.6); ctx.scale(ps, ps); box(-pw / 2, -44, pw, 88, 44, CFG.card, CFG.violet, 2); txt(pt, 0, 13, 38, F.mono, CFG.fg, 'center'); ctx.restore();
+  txt('Local · Private · Open source (MIT)     github.com/vijayshuklaHL/sessionpulse', 960, 1000, 24, F.mono, CFG.muted, 'center', seg(t, 23.9, 24.2));
+}
+
+/* ---------- HUD ---------- */
+const CH = [[0, '01', 'HOOK'], [3, '02', 'LEFTOVERS'], [6.5, '03', 'CATCH'], [10.5, '04', 'PICK UP'], [15, '05', 'BRIEF'], [19.5, '06', 'BRAIN']];
+function hud(t) {
+  if (t >= 22) return;
+  let c = CH[0]; CH.forEach(x => { if (t >= x[0]) c = x; });
+  ctx.save(); ctx.globalAlpha = seg(t, 0, 0.3) * (1 - seg(t, 21.85, 22)); txt(c[1], 64, 72, 22, F.mono, CFG.muted, 'left', 1, '', 2); txt(c[2], 108, 72, 22, F.mono, CFG.fg2, 'left', 1, '', 3);
+  const ms = Math.floor(t * 100), tc = String(Math.floor(ms / 6000)).padStart(2, '0') + ':' + String(Math.floor(ms / 100) % 60).padStart(2, '0') + '.' + String(ms % 100).padStart(2, '0');
+  txt(tc, 1856, 72, 22, F.mono, CFG.muted, 'right', 1, '', 1); const lw = tw(tc, 22, F.mono) + tw('SESSION PULSE', 22, F.mono) + 8;
+  txt('SESSION PULSE', 1856 - tw(tc, 22, F.mono) - 28, 72, 22, F.mono, CFG.fg2, 'right', 1, '', 3);
+  const b = t >= 3 ? beatEnv(t) : 0; mark(1856 - tw(tc, 22, F.mono) - 28 - tw('SESSION PULSE', 22, F.mono) - 13 * 3 - 64, 66, 1.25 + 0.22 * b, 1, 1, 0);
+  ctx.restore();
+}
+
+/* ---------- the frame ---------- */
+function ghosts(draw, k, dir) { for (let e = 2; e >= 0; e--) { ctx.save(); ctx.globalAlpha *= e ? 0.25 : 1; ctx.translate(dir * (k * 1920 + e * 90 * k), 0); draw(); ctx.restore(); } }
+function render(t) {
+  t = clamp(t, 0, CFG.duration);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = CFG.bg; ctx.fillRect(0, 0, 1920, 1080);
+  // 01–02 terminal, whips out at 6.5
+  if (t < 6.8) { if (t < 6.5) termScene(t); else ghosts(() => termScene(t), EZ.i3(seg(t, 6.5, 6.78)), -1); }
+  // 03 catch (push-out at 10.5)
+  if (t >= 6.5 && t < 10.85) {
+    const o = seg(t, 10.5, 10.8); ctx.save(); ctx.globalAlpha *= 1 - o; ctx.translate(1390, 540); ctx.scale(1 + 0.4 * EZ.i3(o), 1 + 0.4 * EZ.i3(o)); ctx.translate(-1390, -540); catchScene(t); ctx.restore();
+  }
+  tagsLayer(t); pulseSweep(t);
+  // 04 pick up
+  if (t >= 10.5 && t < 15.3) {
+    const a = seg(t, 10.5, 10.75), o = seg(t, 15.0, 15.27);
+    ctx.save(); ctx.globalAlpha *= a; if (o > 0) ghosts(() => pickScene(t), EZ.i3(o), -1); else pickScene(t); ctx.restore();
+  }
+  // 05 brief (whips in from the right, fades out at 19.5)
+  if (t >= 15.0 && t < 19.85) {
+    const i = EZ.o3(seg(t, 15.0, 15.3)), o = seg(t, 19.5, 19.8);
+    ctx.save(); ctx.globalAlpha *= 1 - o; ctx.translate((1 - i) * 1920, 0); briefScene(t); ctx.restore();
+  }
+  // 06 brain
+  if (t >= 19.5 && t < 22.05) { ctx.save(); ctx.globalAlpha *= seg(t, 19.55, 19.8) * (1 - seg(t, 21.8, 22.0)); brainScene(t); ctx.restore(); }
+  if (t >= 22) endScene(t);
+  hud(t);
+}
+
+/* ---------- master timeline: the only clock ---------- */
+gsap.ticker.lagSmoothing(0);
+const tl = gsap.timeline({ paused: true });
+const clock = { t: 0 };
+tl.to(clock, { t: CFG.duration, duration: CFG.duration, ease: 'none' }, 0);
+tl.eventCallback('onUpdate', () => render(tl.time()));
+window.__timelines = { main: tl };
+render(0);
+const fontsReady = Promise.all(['400 10px InterD', '600 10px InterD', '10px InstrumentI', '10px JBMono'].map(f => document.fonts.load(f)));
+const assetsReady = Promise.all([fontsReady, imgReady]).then(() => render(tl.time()), () => render(tl.time()));
+window.__assetsReady = assetsReady;
+
+/* ---------- preview shell (outside the composition) ---------- */
+const main = document.getElementById('main');
+const playBtn = document.getElementById('playBtn'), scrub = document.getElementById('scrub'), tcEl = document.getElementById('tc');
+function fit() { const s = Math.min(window.innerWidth / CFG.w, window.innerHeight / CFG.h); main.style.transform = 'translate(-50%,-50%) scale(' + s + ')'; }
+const hostPlayer = () => window.__odMotionSourcePlayer || main.parentElement.id !== 'viewport';
+const ownFit = fit;
+fit = function () { if (hostPlayer()) { main.style.transform = 'translate(-50%,-50%)'; return; } ownFit(); };
+window.addEventListener('resize', fit); fit();
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { fit(); if (hostPlayer()) document.getElementById('controls').style.display = 'none'; }, 0));
+function sync() {
+  const t = tl.time();
+  scrub.value = t; tcEl.textContent = t.toFixed(2) + ' / ' + CFG.duration.toFixed(2);
+  playBtn.textContent = tl.isActive() ? 'PAUSE' : (t >= CFG.duration - 0.01 ? 'REPLAY' : 'PLAY');
+}
+gsap.ticker.add(sync);
+playBtn.addEventListener('click', () => { if (tl.time() >= CFG.duration - 0.01) tl.restart(); else if (tl.paused()) tl.play(); else tl.pause(); sync(); });
+scrub.addEventListener('input', () => { tl.pause(); tl.time(parseFloat(scrub.value)); sync(); });
+window.addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); playBtn.click(); } });
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduce) { tl.pause(); tl.time(CFG.reducedAt); }
+else assetsReady.then(() => document.fonts.ready).then(() => tl.play(0));
+sync();
+</script>
+<script>
+// Video export seeks with timeline callbacks suppressed, so the onUpdate
+// drawing also runs from a per-frame loop whenever the timeline time moves.
+(function install() {
+  var tls = window.__timelines;
+  var tl = tls && tls[Object.keys(tls)[0]];
+  if (!tl) { setTimeout(install, 50); return; }
+  var draw = tl.eventCallback('onUpdate');
+  if (!draw) return;
+  var drawnAt = null;
+  tl.eventCallback('onUpdate', function () { drawnAt = tl.time(); return draw.apply(this, arguments); });
+  (function loop() {
+    if (window.__odFrameRenderer && !document.documentElement.classList.contains('od-export')) document.documentElement.classList.add('od-export');
+    requestAnimationFrame(loop);
+    var t = tl.time();
+    if (t !== drawnAt) { drawnAt = t; draw(); }
+  })();
+})();
+</script>
+<script>
+(function () {
+  var POSTER_AT = 9.3;
+  function check() {
+    var tls = window.__timelines, tl = tls && tls[Object.keys(tls)[0]];
+    if (tl && tl.time() >= POSTER_AT) { document.documentElement.setAttribute('data-od-preview-ready', 'true'); return; }
+    requestAnimationFrame(check);
+  }
+  requestAnimationFrame(check);
+})();
+</script>
+<script>
+// Sound starts with the film. If the browser blocks unmuted autoplay, the first
+// gesture on the page turns it on; the master timeline owns play, pause and seek.
+(function() {
+function createMotionAudioSync(audio) {
+  var sampledAt = null, driftSince = null, previousDrift = 0, correctedAt = -Infinity, align = false;
+  return function (target, moving, force) {
+    var now = performance.now(), gap = sampledAt === null ? Infinity : now - sampledAt;
+    sampledAt = now;
+    if (force) { align = true; driftSince = null; }
+    if (align) {
+      if (audio.readyState > 0) {
+        if (Math.abs(audio.currentTime - target) > .01) audio.currentTime = target;
+        align = false; correctedAt = now;
+      }
+      return;
+    }
+    var drift = target - audio.currentTime;
+    if (!moving || audio.paused || audio.seeking || audio.readyState < 3 || gap > 200 || Math.abs(drift) <= .3 || now - correctedAt < 1500) {
+      driftSince = null; previousDrift = drift; return;
+    }
+    if (driftSince === null || drift * previousDrift <= 0 || Math.abs(drift - previousDrift) > .1) driftSince = now;
+    previousDrift = drift;
+    if (now - driftSince >= 750) { audio.currentTime = target; correctedAt = now; driftSince = null; }
+  };
+}
+  const audio=document.getElementById('soundtrack');
+  if (!audio || typeof audio.play !== 'function' || window.__odFrameRenderer) return;
+  const controls=document.getElementById('controls');
+  const button=document.createElement('button');button.type='button';controls.appendChild(button);
+  let enabled=window.origin!=='null',pending=false,chosen=false;
+  const timeline=()=>window.__timelines&&window.__timelines.main;
+  const syncAudio=createMotionAudioSync(audio);
+  let wasPlaying=false,lastTime=0;
+  function label() { button.textContent=enabled?'Sound off':'Sound on';button.setAttribute('aria-label',enabled?'Mute sound':'Enable sound');button.setAttribute('aria-pressed',String(enabled)); }
+  function play() { if(pending||!audio.paused)return;pending=true;audio.play().catch(()=>{enabled=false;label();if(!chosen)waitForGesture();}).finally(()=>{pending=false;}); }
+  function waitForGesture() {
+    const start=event=>{
+      if(event.target===button)return;
+      document.removeEventListener('pointerdown',start,true);document.removeEventListener('keydown',start,true);
+      if(chosen||enabled)return;
+      const tl=timeline();enabled=true;label();if(tl)syncAudio(tl.time(),true,true);play();
+    };
+    document.addEventListener('pointerdown',start,true);document.addEventListener('keydown',start,true);
+  }
+  label();
+  button.onclick=()=>{chosen=true;enabled=!enabled;label();const tl=timeline();if(enabled&&tl){if(tl.progress()>=1)tl.restart();else tl.play();syncAudio(tl.time(),true,true);play();}else audio.pause();};
+  document.getElementById('scrub').addEventListener('input',event=>{if(enabled)syncAudio(Number(event.target.value),false,true);});
+  function sync() {
+    if (window.__odMotionSourcePlayer) return;
+    const tl=timeline();
+    if(tl&&enabled&&!window.__odFrameRenderer){
+      const time=tl.time(),moving=!tl.paused()&&tl.progress()<1;
+      syncAudio(time,moving,(moving&&!wasPlaying)||time<lastTime-.1);
+      wasPlaying=moving;lastTime=time;
+      if(moving)play();else audio.pause();
+    }else { audio.pause();wasPlaying=false; }
+    requestAnimationFrame(sync);
+  }sync();
+})();
+</script>
+</body>
+</html>
